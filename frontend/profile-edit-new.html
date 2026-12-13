@@ -215,7 +215,11 @@
                     <h2 class="text-lg font-semibold mb-1">Notificări pe email</h2>
                     <p class="text-sm text-gray-500 mb-4">Anunțurile importante despre grupurile tale (invitații, cereri, schimbări) ajung la tine oricum. Aici alegi doar rezumatele.</p>
 
-                    <label class="flex items-start gap-3 text-sm cursor-pointer">
+                    <!-- ⚠️ ASCUNS, nu șters (13 decembrie 2026): anunțurile de grup
+                         și emailul lor de la 19:00 au ieșit din platformă. Bifa
+                         rămâne în pagină fiindcă `profile-edit-new.js` o citește
+                         la salvare; fără ea, salvarea profilului ar crăpa. -->
+                    <label class="flex items-start gap-3 text-sm cursor-pointer" style="display: none;">
                         <input type="checkbox" id="email_anunturi_grup" name="email_anunturi_grup" checked
                             class="mt-1 rounded border-gray-300">
                         <span>
@@ -224,7 +228,7 @@
                         </span>
                     </label>
 
-                    <label class="flex items-start gap-3 text-sm cursor-pointer mt-4">
+                    <label class="flex items-start gap-3 text-sm cursor-pointer">
                         <input type="checkbox" id="email_terenuri_noi" name="email_terenuri_noi" checked
                             class="mt-1 rounded border-gray-300">
                         <span>

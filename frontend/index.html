@@ -4670,10 +4670,9 @@
       // Pentru cine n-a deschis niciodată pagina grupului, pragul e ziua în
       // care a intrat el în grup, deci fraza aceea ar fi fost o minciună mică.
       var vazut = g.vazutVreodata;
+      // ⚠️ Până pe 13 decembrie 2026 rândul pomenea și anunțurile noi. Au ieșit
+      // odată cu anunțurile din pagina grupului; `g.anunturiNoi` rămâne 0.
       var noi = [];
-      if(g.anunturiNoi > 0){
-        noi.push(g.anunturiNoi === 1 ? 'un anunț nou' : g.anunturiNoi + ' anunțuri noi');
-      }
       if(g.terenuriNoi > 0){
         noi.push(g.terenuriNoi === 1 ? 'un teren adăugat' : g.terenuriNoi + ' terenuri adăugate');
       }
@@ -5497,15 +5496,15 @@
                                    .in('grup_id', grupIds).eq('status', 'pending')
                                    .order('joined_at', { ascending:true }).limit(60)) : nimic,
 
-          // 18. ANUNȚURILE SCRISE ÎN GRUPURILE MELE (23 august).
-          //     Până acum, cardul unui grup spunea doar despre membri noi, deși
-          //     un anunț scris acolo e motivul cel mai bun de a deschide grupul.
-          //     ⚠️ Același `pragMinim` ca la membri: baza taie larg (o
-          //     interogare nu poate avea alt filtru de dată pe fiecare grup),
-          //     iar JS-ul taie fin, pe `pragGrup[id]`.
-          grupIds.length ? bland(sb.from('grup_anunturi').select('grup_id, user_id, created_at')
-                                   .in('grup_id', grupIds).gte('created_at', pragMinim)
-                                   .limit(200)) : nimic,
+          // 18. (GOL) ANUNȚURILE SCRISE ÎN GRUPURILE MELE.
+          //     Citite din `grup_anunturi` între 23 august și 13 decembrie 2026,
+          //     ca să spună pe card „un anunț nou". Anunțurile au ieșit din
+          //     pagina grupului (decizia lui Lucian, 13 decembrie), deci nu mai
+          //     e nimic de numărat.
+          //     ⚠️ Locul rămâne, cu `nimic`: rezultatele se citesc pe poziție
+          //     (`x[19]`, `x[20]`...), iar o interogare scoasă le-ar muta pe
+          //     toate cu una mai sus, tăcut.
+          nimic,
 
           // 19. TERENURILE ADĂUGATE LA FAVORITELE GRUPURILOR MELE.
           //     Aceeași tabelă din care se numără, mai sus, grupurile

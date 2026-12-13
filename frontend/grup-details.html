@@ -456,57 +456,11 @@
         .tv-fold-corp { display: none; padding: 0 1rem 1rem; }
         .tv-fold.open .tv-fold-corp { display: block; }
 
-        /* ── ANUNȚURILE GRUPULUI, STRÂNSE ── */
+        /* ── NUMĂRUL DIN TITLURI ȘI BUTONUL „ARATĂ TOT" ──
+           Rămase de la anunțurile grupului (scoase 13 decembrie 2026), dar
+           folosite mai departe la Membri și la Descriere. De aici numele
+           `anunt-mai`, păstrat ca să nu se schimbe HTML-ul de acolo. */
         .h2-numar { font-size: 0.875rem; font-weight: 500; color: #8a8a8a; }
-        /* Nota din dreapta titlului „Anunțuri". Un anunț nu rămâne doar în
-           pagină, pleacă și pe email, iar omul care scrie trebuie să știe asta
-           ÎNAINTE, nu după. Scrisă mic și gri: e o precizare, nu un avertisment.
-           ⚠️ Ora vine din `digest-anunturi-grup` (`ORA_TRIMITERII = 19`, la
-           București) și e scrisă aici de mână. Dacă se schimbă acolo, trebuie
-           schimbată și aici, altfel pagina minte fără să crape nimic. */
-        .anunt-nota {
-            margin-left: auto; text-align: right;
-            font-size: 0.72rem; font-weight: 400; color: #8a8a8a; line-height: 1.35;
-        }
-
-        /* Câmpul de scris e un rând. Crește când scrii în el, deci nu ține un
-           dreptunghi gol pe ecran pentru un anunț care poate nu vine azi. */
-        .anunt-scriere { display: flex; gap: 0.5rem; align-items: flex-start; margin-bottom: 0.9rem; }
-        .anunt-scriere textarea {
-            flex: 1;
-            padding: 0.5rem 0.7rem;
-            border: 1px solid #e8e3d8;
-            border-radius: 8px;
-            font-size: 0.85rem;
-            font-family: inherit;
-            line-height: 1.45;
-            resize: vertical;
-            min-height: 36px;
-            transition: min-height 0.15s;
-        }
-        .anunt-scriere textarea:focus { min-height: 72px; outline: 2px solid #1a1a1a; outline-offset: 1px; }
-        .anunt-scriere button {
-            padding: 0.5rem 0.8rem;
-            background: #1a1a1a; color: white; border: none; border-radius: 8px;
-            font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap;
-        }
-
-        /* Un anunț e un rând, nu un card. Fără avatar rotund: numele scrie deja
-           cine a postat, iar inițialele nu adăugau nimic în plus. */
-        .anunt { padding: 0.5rem 0; border-bottom: 1px solid #f3f0e7; }
-        .anunt:last-child { border-bottom: none; }
-        .anunt-cap { display: flex; align-items: baseline; gap: 0.5rem; }
-        .anunt-autor { font-weight: 600; font-size: 0.78rem; color: #1a1a1a; }
-        .anunt-cand { font-size: 0.7rem; color: #8a8a8a; }
-        .anunt-sterge {
-            margin-left: auto; background: none; border: none; cursor: pointer;
-            color: #ddd5c6; font-size: 0.7rem; padding: 0 2px;
-        }
-        .anunt-sterge:hover { color: #ef4444; }
-        .anunt-text {
-            font-size: 0.85rem; color: #2a2a2a; line-height: 1.5;
-            white-space: pre-wrap; margin: 0.1rem 0 0;
-        }
         .anunt-mai {
             display: block; width: 100%; margin-top: 0.6rem;
             background: none; border: none; cursor: pointer;
@@ -1261,10 +1215,6 @@
                săgeata, iar pastila „Pasul 3" spune oricum despre ce e vorba. */
             .cl-phase-citeste { display: none; }
 
-            /* Pe telefon nota anunțurilor nu mai încape lângă titlu: trece
-               dedesubt și citește de la stânga, ca restul textului. */
-            .anunt-nota { margin-left: 0; text-align: left; width: 100%; }
-
             /* Pe telefon, acțiunea unui pas (de exemplu „Cere o analiză") trece
                sub titlul lui, nu îl înghesuie. */
             .tv-pas { flex-wrap: wrap; }
@@ -1402,14 +1352,13 @@
                  ⚠️ Pe 22 august linkul a fost mutat din capul paginii jos, în
                  capitolul Comunicarea. Lucian, 24 august: primul lucru pe care
                  vrea să îl facă un om intrat în grup e să deschidă discuția,
-                 iar butonul nu se mai vedea. Acum e în amândouă locurile,
-                 dinadins: aici ca acțiune, jos ca parte a capitolului. Amândouă
-                 se umplu din `renderWhatsApp()`.
+                 iar butonul nu se mai vedea. Din 13 decembrie 2026, când
+                 capitolul Comunicarea a ieșit, e SINGURUL loc cu linkul.
+                 Se umple din `renderWhatsApp()`.
                  Se vede doar dacă grupul ARE link, și doar membrilor: cine n-a
                  intrat încă n-are ce căuta în discuția lor. Fondatorului fără
                  link nu îi apare nimic aici, ca să nu ținem în capul paginii un
-                 buton care nu duce nicăieri; îndemnul de a-l adăuga îl vede jos,
-                 în Comunicarea. -->
+                 buton care nu duce nicăieri; linkul îl pune din Administrare. -->
             <a id="whatsappHeader" class="wa-buton member-only wa-fara-link"
                href="#" target="_blank" rel="noopener">
                 <i class="fab fa-whatsapp"></i> Deschide grupul de WhatsApp
@@ -1421,17 +1370,15 @@
                  cuprinsul din homepage.
                  ⚠️ Aici stătea linkul „Ce poți face într-un grup? Vezi ghidul",
                  către `ghid.html#grupuri`. A ieșit pe 22 august, la cererea lui
-                 Lucian: pagina își explică acum singură capitolele, iar ghidul
-                 lung e cel de la „Toți pașii". `ghid.html` rămâne linkat din
-                 subsolul site-ului, nu s-a șters. -->
+                 Lucian: pagina își explică acum singură capitolele. `ghid.html`
+                 rămâne linkat din subsolul site-ului, nu s-a șters.
+                 ⚠️ Pe 13 decembrie 2026 a ieșit și „Toți pașii într-un grup →"
+                 (spre `ce-este/cum-functioneaza.html`), tot la cererea lui
+                 Lucian. Pagina ghidului rămâne pe site. -->
             <div class="grup-header-trimiteri">
                 <a href="#terenuriSection">
                     <i class="fas fa-map-location-dot"></i>
                     Terenurile grupului <span aria-hidden="true">↓</span>
-                </a>
-                <a href="ce-este/cum-functioneaza.html" target="_blank" rel="noopener">
-                    <i class="fas fa-list-check"></i>
-                    Toți pașii într-un grup <span aria-hidden="true">→</span>
                 </a>
             </div>
 
@@ -1539,8 +1486,8 @@
              `member-only`: capitolele despre care vorbește se văd doar din
              interiorul grupului. -->
         <p class="grup-header-intro member-only">
-            Mai jos ai pașii în ordine cronologică: comunicarea, terenurile,
-            analiza și contractul, restul drumului.
+            Mai jos ai pașii în ordine cronologică: terenurile, analiza și
+            contractul, restul drumului.
         </p>
 
         <!-- Active Kick Votes - Member only -->
@@ -1549,47 +1496,17 @@
             <div id="kickVotesList"></div>
         </div>
 
-        <!-- ══════════════════ CAPITOLUL 1 · COMUNICAREA ══════════════════
-             Capitolul întreg e `member-only`: un om din afara grupului vede
-             cardul grupului (cu descrierea și membrii) și terenurile, atât. -->
-        <section class="capitol member-only">
-            <h2 class="capitol-titlu">Comunicarea</h2>
+        <!-- ⚠️ Aici stătea capitolul „Comunicarea": caseta pasului c1
+             (canalele de comunicare), un rând cu linkul de WhatsApp și
+             ANUNȚURILE grupului, trimise seara pe email de
+             `digest-anunturi-grup`. Scos pe 13 decembrie 2026, la decizia lui
+             Lucian: grupurile reale vorbesc pe WhatsApp, iar anunțurile și
+             emailul lor nu le folosea nimeni. Butonul de WhatsApp din capul
+             paginii rămâne. Tabela `grup_anunturi` și ce e scris în ea au
+             rămas în bază, neatinse; doar pagina nu le mai citește.
+             Caseta c1 rămâne în ghid și în Spațiul tău din homepage. -->
 
-            <!-- Casetele de teorie ale capitolului. Se umplu din
-                 `renderCasetePasi()`, care citește cheile din `data-pasi`.
-                 Cheile sunt cele din `js/pasi-din-ghid.js` și se scriu la fel în
-                 `grup_checklist_notes` și `grup_checklist_files`, deci nu se
-                 redenumesc aici. -->
-            <div class="cap-pasi" id="pasiComunicarea" data-pasi="c1"></div>
-
-            <!-- Linkul de WhatsApp, mutat aici din Administrare pe 22 august.
-                 Îl vede orice membru; îl EDITEAZĂ tot numai fondatorul, din
-                 secțiunea Administrare de la finalul paginii.
-                 ⚠️ Un singur rând, nu un card cu explicații. Prima variantă avea
-                 o casetă întreagă care povestea de ce se discută pe WhatsApp și
-                 ce rămâne în pagină. Lucian a scos-o: pagina e un loc de lucru,
-                 nu un manual, iar explicațiile lungi stau în casetele pașilor. -->
-            <div id="whatsappBox" class="linie-unealta"></div>
-
-            <!-- ⚠️ Anunțurile, strânse pe 22 august. Înainte era un card alb de
-                 sine stătător, cu titlu mare, o casetă de scris de 60 de pixeli
-                 și fiecare anunț într-un dreptunghi colorat cu avatar rotund.
-                 Trei anunțuri ocupau un ecran. -->
-            <div id="anunturiSection" class="capitol-sub">
-                <h3><i class="fas fa-bullhorn"></i> Anunțuri <span id="anunturiCount" class="h2-numar"></span>
-                    <span class="anunt-nota">Ce scrii aici pleacă seara, la 19:00, pe emailul celorlalți membri</span></h3>
-
-                <div id="anuntFormContainer" class="anunt-scriere">
-                    <textarea id="anuntInput" rows="1" placeholder="Scrie un anunț pentru grup..."></textarea>
-                    <button onclick="postAnunt()"><i class="fas fa-paper-plane"></i> Postează</button>
-                </div>
-
-                <div id="anunturiList"></div>
-                <button id="anunturiMai" class="anunt-mai" onclick="toggleToateAnunturile()" style="display:none;"></button>
-            </div>
-        </section>
-
-        <!-- ══════════════════ CAPITOLUL 2 · TERENURILE ══════════════════
+        <!-- ══════════════════ CAPITOLUL 1 · TERENURILE ══════════════════
              Singurul capitol care NU e `member-only`: terenurile unui grup se
              văd de orice om logat, ca înainte. Doar casetele cu explicații
              dinăuntru sunt pentru membri.
@@ -1624,19 +1541,25 @@
             </div>
         </section>
 
-        <!-- ═════════════ CAPITOLUL 3 · ANALIZA ȘI CONTRACTUL ═════════════ -->
+        <!-- ═════════════ CAPITOLUL 2 · ANALIZA ȘI CONTRACTUL ═════════════
+             Caseta c5 (contractul) are pe pagina asta un text propriu, scurt,
+             în locul celui din ghid: vezi `TEXT_DOAR_IN_GRUP`. -->
         <section class="capitol member-only">
             <h2 class="capitol-titlu">Analiza și contractul</h2>
             <div class="cap-pasi" id="pasiAnaliza" data-pasi="c4,c5,c6"></div>
         </section>
 
-        <!-- ═════════════ CAPITOLUL 4 · RESTUL DRUMULUI ═════════════
+        <!-- ═════════════ CAPITOLUL 3 · RESTUL DRUMULUI ═════════════
              De la proiectare până la mutare. Aici nu e (încă) nimic de lucrat în
              pagină, doar explicațiile; uneltele lor se construiesc pe măsură ce
-             ajung grupurile reale acolo. -->
+             ajung grupurile reale acolo.
+             ⚠️ Fără c9 („Dacă cineva vrea să iasă din asociere"), scos de aici
+             pe 13 decembrie 2026: ieșirea e acum o frază în caseta c5, cu
+             linkul spre articolul despre asociere. În ghid și în
+             `js/pasi-din-ghid.js` c9 rămâne. -->
         <section class="capitol member-only">
             <h2 class="capitol-titlu">Restul drumului</h2>
-            <div class="cap-pasi" id="pasiRestul" data-pasi="c7,c8,c9,c10,c11"></div>
+            <div class="cap-pasi" id="pasiRestul" data-pasi="c7,c8,c10,c11"></div>
         </section>
 
         <!-- Admin Section - Admin only -->
@@ -1648,12 +1571,12 @@
                 <div id="pendingRequestsList"></div>
             </div>
             
-            <!-- Editarea linkului rămâne aici, la fondator. Afișarea lui s-a mutat
-                 sus, în capitolul Comunicarea, unde o vede orice membru. -->
+            <!-- Editarea linkului rămâne aici, la fondator. Afișarea lui e sus,
+                 în butonul verde de sub titlu, pe care îl vede orice membru. -->
             <div class="admin-section">
                 <h3>Link WhatsApp</h3>
                 <p style="font-size: 0.8125rem; color: #8a8a8a; margin: 0 0 0.5rem;">
-                    Odată salvat, apare tuturor membrilor în capitolul Comunicarea, la începutul paginii.
+                    Odată salvat, apare tuturor membrilor ca buton verde, sub numele grupului.
                     Când îl schimbi, membrii primesc un email.
                 </p>
                 <div style="display: flex; gap: 0.5rem;">
@@ -2236,7 +2159,6 @@ async function renderGroupDetails(group, members, terenuri, groupZones, groupTag
         document.querySelectorAll('.member-only').forEach(el => el.classList.add('visible'));
         loadKickVotes();
         incarcaCasetePasi();
-        loadAnunturi();
         renderWhatsApp(group);
         // ⚠️ Aici se aprindea și avertismentul „doar membrii pot edita jurnalul",
         // legat de bifele de grup. A plecat odată cu ele. `canEditChecklist`
@@ -2284,10 +2206,8 @@ function renderActions(group) {
 
     if (isMember || isSuperAdmin) {
         // ⚠️ Butonul „Grup WhatsApp" a plecat de aici pe 22 august. Linkul se
-        // vede acum în capitolul Comunicarea (`renderWhatsApp`), unde stă lângă
-        // explicația lui: în capul paginii era un buton fără context, iar
-        // capitolul Comunicarea ar fi rămas cu o casetă de teorie și nimic de
-        // făcut sub ea.
+        // vede în butonul verde de sub titlu (`#whatsappHeader`, umplut de
+        // `renderWhatsApp`).
 
         // Invite
         html += `
@@ -2374,18 +2294,15 @@ function renderActions(group) {
 }
 
 // ── LINKUL DE WHATSAPP ──
-// Se scrie în DOUĂ locuri, dinadins: butonul verde din capul paginii (acțiunea
-// pe care o caută omul de cum intră) și rândul din capitolul Comunicarea (unde
-// stă lângă anunțuri, ca parte a explicației despre canale).
+// Se scrie în butonul verde din capul paginii. Până pe 13 decembrie 2026 se
+// scria și într-un rând din capitolul Comunicarea, care a ieșit atunci.
 // Se vede de orice membru; se EDITEAZĂ mai jos, în Administrare, și numai de
 // fondator.
 function renderWhatsApp(group) {
-    const box = document.getElementById('whatsappBox');
     const buton = document.getElementById('whatsappHeader');
 
     // Butonul din cap apare doar dacă există unde duce. Fără link nu punem în
-    // capul paginii un îndemn gol: fondatorul îl adaugă din Administrare, iar
-    // rândul din capitolul Comunicarea îi spune de unde.
+    // capul paginii un îndemn gol: fondatorul îl adaugă din Administrare.
     if (buton) {
         if (group.link_whatsapp) {
             buton.href = group.link_whatsapp;
@@ -2395,24 +2312,6 @@ function renderWhatsApp(group) {
             buton.classList.add('wa-fara-link');
         }
     }
-
-    if (!box) return;
-
-    if (group.link_whatsapp) {
-        box.innerHTML = `
-            <i class="fab fa-whatsapp" style="color: #25d366;"></i>
-            <span>Discuțiile zilnice se poartă pe WhatsApp.</span>
-            <a href="${escapeHtml(group.link_whatsapp)}" target="_blank" rel="noopener">Deschide grupul →</a>`;
-        return;
-    }
-
-    // Fără link. Fondatorului i se spune unde îl pune, celorlalți cine îl pune.
-    box.innerHTML = (isAdmin || isSuperAdmin)
-        ? `<i class="fab fa-whatsapp" style="color: #8a8a8a;"></i>
-           <span>Grupul n-are încă un link de WhatsApp.</span>
-           <a href="#adminSection">Adaugă-l în Administrare ↓</a>`
-        : `<i class="fab fa-whatsapp" style="color: #8a8a8a;"></i>
-           <span>Grupul n-are încă un link de WhatsApp. Îl adaugă fondatorul.</span>`;
 }
 
 // ── RENDER MEMBERS ──
@@ -2683,7 +2582,38 @@ async function incarcaCasetePasi() {
     }
 }
 
+// Casete care au pe pagina grupului un text PROPRIU, în locul celui citit din
+// ghid. Ghidul (`ce-este/cum-functioneaza.html`) și Spațiul tău din homepage
+// rămân cu textul lor.
+// c5: rezumatul articolului despre asociere, cu ieșirea din grup într-o frază
+// (decizia lui Lucian, 13 decembrie 2026; caseta c9 despre ieșire a plecat din
+// pagina asta). Sursa: `/a/cum-se-asociaza-un-grup-de-constructie.html`. Dacă
+// articolul se corectează pe fond, se recitește și rezumatul de aici.
+// ⚠️ Text citit de utilizatori: fără liniuța lungă de dialog.
+const TEXT_DOAR_IN_GRUP = {
+    c5: `
+        <p>Grupul se asociază printr-un contract între membri, scris împreună cu un
+        avocat și legalizat la notar. Membrii cumpără terenul ca persoane fizice, în
+        cote, iar la final fiecare devine proprietar pe apartamentul lui, prin
+        apartamentare. Așa am făcut și la Județului Housing.</p>
+        <p>Contractul stabilește dinainte ce apartament și ce cotă are fiecare, cine
+        conduce asocierea, cum se iau deciziile, când se plătește și ce se întâmplă
+        la întârzieri.</p>
+        <p>Dacă o familie vrea sau trebuie să iasă, pleacă și se găsește un
+        înlocuitor aprobat de grup. Cine pleacă își recuperează banii de la
+        înlocuitor, nu de la grup, la un preț calculat după o formulă stabilită de
+        la început.</p>
+        <p><a href="/a/cum-se-asociaza-un-grup-de-constructie.html" target="_blank" rel="noopener">Citește articolul întreg despre asociere →</a></p>`
+};
+
 function renderCasetePasi() {
+    // Numărul din cerc e poziția casetei PE PAGINA ASTA, nu în ghid (decizia
+    // lui Lucian, 13 decembrie 2026). Până atunci era poziția din drumul întreg
+    // (1-11, ca în ghid); după ce c1 și c9 au ieșit din pagină, numerele ar fi
+    // început de la 2 și ar fi sărit peste 9. Pe pagina grupului pașii merg
+    // acum 1-9, în ghid rămân 1-11.
+    let nr = 0;
+
     document.querySelectorAll('.cap-pasi').forEach(container => {
         const chei = (container.dataset.pasi || '').split(',').map(s => s.trim()).filter(Boolean);
 
@@ -2692,11 +2622,8 @@ function renderCasetePasi() {
             // O cheie scrisă greșit în HTML n-are voie să rupă capitolul întreg
             if (!box) { console.warn('Cheie de pas necunoscută:', cheie); return ''; }
 
-            // Numărul din cerc e poziția pasului în drumul întreg, nu în capitol:
-            // omul trebuie să vadă că „Verificarea terenului" e al treilea din
-            // unsprezece, la fel ca în ghid.
-            const nr = CHECKLIST_BOXES.indexOf(box) + 1;
-            const text = ghidSectiuni && ghidSectiuni[box.ghid];
+            nr++;
+            const text = TEXT_DOAR_IN_GRUP[box.key] || (ghidSectiuni && ghidSectiuni[box.ghid]);
 
             // Nicio casetă nu se deschide singură. Regula veche („prima nebifată
             // stă deschisă") a plecat odată cu bifele.
@@ -2714,6 +2641,21 @@ function renderCasetePasi() {
                 </div>
             </div>`;
         }).join('');
+    });
+
+    // Textul din ghid trimite uneori la alt pas (pasul 6 spune „Vezi Dacă
+    // cineva vrea să iasă din asociere"), iar `pasi-din-ghid.js` rescrie
+    // linkul spre caseta de pe pagina asta (`#phase-c9`). Casetele scoase din
+    // pagină (c1, c9) n-au unde să-l primească, deci linkul ar duce în gol:
+    // îl trimitem la secțiunea din ghid, într-un tab nou.
+    document.querySelectorAll('.cap-pasi a[href^="#phase-"]').forEach(a => {
+        const id = a.getAttribute('href').slice(1);
+        if (document.getElementById(id)) return;
+        const box = CHECKLIST_BOXES.find(b => 'phase-' + b.key === id);
+        if (!box) return;
+        a.setAttribute('href', 'ce-este/cum-functioneaza.html#' + box.ghid);
+        a.setAttribute('target', '_blank');
+        a.setAttribute('rel', 'noopener');
     });
 }
 
@@ -4876,150 +4818,6 @@ async function deleteStepFile(fileId, stepKey, storagePath) {
         alert('Eroare la ștergerea fișierului: ' + err.message);
     }
 }
-
-// ══════════════════════════════════════════
-// ANUNȚURI GENERALE GRUP
-// ══════════════════════════════════════════
-
-let anunturiData = [];
-
-async function loadAnunturi() {
-    if (!currentGroup) return;
-    
-    const section = document.getElementById('anunturiSection');
-    if (!section) return;
-    
-    try {
-        const { data, error } = await sb
-            .from('grup_anunturi')
-            .select('id, user_id, content, created_at')
-            .eq('grup_id', currentGroup.id)
-            .order('created_at', { ascending: false })
-            .limit(50);
-        
-        if (error) throw error;
-        anunturiData = data || [];
-        
-        if (anunturiData.length > 0) {
-            const userIds = [...new Set(anunturiData.map(a => a.user_id))];
-            const { data: profiles } = await sb
-                .from('profiles_visible')
-                .select('user_id, pseudonym')
-                .in('user_id', userIds);
-            
-            const profileMap = {};
-            (profiles || []).forEach(p => { profileMap[p.user_id] = p.pseudonym || 'Utilizator'; });
-            anunturiData.forEach(a => { a.author_name = profileMap[a.user_id] || 'Utilizator'; });
-        }
-        
-        renderAnunturi();
-    } catch (e) {
-        console.error('Error loading anunturi:', e);
-    }
-}
-
-// Câte anunțuri se văd fără să ceri restul.
-// Pe ecran lat, trei: cam atât ține un om minte din ce s-a spus în grup
-// săptămâna asta. Pe telefon, doar ultimul (cererea lui Lucian, 24 august):
-// un anunț lung are șapte-opt rânduri acolo, deci trei anunțuri însemnau
-// jumătate de ecran înainte de terenuri. Restul stau după un clic.
-const ANUNTURI_VIZIBILE = (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) ? 1 : 3;
-let anunturiToate = false;
-
-function toggleToateAnunturile() {
-    anunturiToate = !anunturiToate;
-    renderAnunturi();
-}
-
-function renderAnunturi() {
-    const list = document.getElementById('anunturiList');
-    const buton = document.getElementById('anunturiMai');
-
-    const numar = document.getElementById('anunturiCount');
-    if (numar) numar.textContent = anunturiData.length ? '(' + anunturiData.length + ')' : '';
-
-    // Fără „Niciun anunț încă. Fii primul care postează!". Câmpul de scris de
-    // deasupra spune același lucru, și e și de folos.
-    if (anunturiData.length === 0) {
-        list.innerHTML = '';
-        if (buton) buton.style.display = 'none';
-        return;
-    }
-
-    const vizibile = anunturiToate ? anunturiData : anunturiData.slice(0, ANUNTURI_VIZIBILE);
-
-    list.innerHTML = vizibile.map(a => {
-        const cand = formatDate(a.created_at);
-        const potSterge = currentUser && (a.user_id === currentUser.id || isAdmin || isSuperAdmin);
-
-        return `
-            <div class="anunt">
-                <div class="anunt-cap">
-                    <span class="anunt-autor">${escapeHtml(a.author_name)}</span>
-                    <span class="anunt-cand">${cand}</span>
-                    ${potSterge ? `<button class="anunt-sterge" onclick="deleteAnunt('${a.id}')" title="Șterge"><i class="fas fa-trash"></i></button>` : ''}
-                </div>
-                <p class="anunt-text">${escapeHtml(a.content)}</p>
-            </div>`;
-    }).join('');
-
-    if (buton) {
-        const ascunse = anunturiData.length - ANUNTURI_VIZIBILE;
-        if (ascunse > 0) {
-            buton.style.display = 'block';
-            buton.textContent = anunturiToate
-                ? 'Arată mai puține ↑'
-                : (ascunse === 1 ? 'Încă un anunț ↓' : 'Încă ' + ascunse + ' anunțuri ↓');
-        } else {
-            buton.style.display = 'none';
-        }
-    }
-}
-
-window.postAnunt = async function() {
-    const input = document.getElementById('anuntInput');
-    const content = input.value.trim();
-    
-    if (!content) { showToast('Scrie ceva înainte de a posta.', 'error'); return; }
-    if (!currentUser || !currentGroup) return;
-    
-    try {
-        const { error } = await sb
-            .from('grup_anunturi')
-            .insert({
-                grup_id: currentGroup.id,
-                user_id: currentUser.id,
-                content: content
-            });
-        
-        if (error) throw error;
-        
-        input.value = '';
-        showToast('Anunț postat!', 'success');
-        loadAnunturi();
-    } catch (e) {
-        console.error('Error posting anunt:', e);
-        showToast('Eroare la postarea anunțului.', 'error');
-    }
-};
-
-window.deleteAnunt = async function(anuntId) {
-    if (!confirm('Ștergi acest anunț?')) return;
-    
-    try {
-        const { error } = await sb
-            .from('grup_anunturi')
-            .delete()
-            .eq('id', anuntId);
-        
-        if (error) throw error;
-        showToast('Anunț șters.', 'success');
-        loadAnunturi();
-    } catch (e) {
-        console.error('Error deleting anunt:', e);
-        showToast('Eroare la ștergerea anunțului.', 'error');
-    }
-};
 
 </script>
 </body>
