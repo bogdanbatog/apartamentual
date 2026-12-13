@@ -339,7 +339,12 @@
         .mt-admin { color: #c2604a; }
         .mt-eu { color: #8a8a8a; font-weight: 500; }
         .mt-rand-eu td { background: #faf8f3; }
-        .mt-din-profil { color: #a8a29a; }
+        .mt-link-profil {
+            margin-left: 6px;
+            font-size: 0.72rem;
+            color: #c2604a;
+            white-space: nowrap;
+        }
         .mt-actiune { width: 1%; text-align: right; }
         .mt-camp {
             font: inherit;
@@ -1929,8 +1934,8 @@ async function loadGroupDetails() {
             const userIds = members.map(m => m.user_id);
             const { data: profilesData } = await sb
                 .from('profiles_visible')
-                // `preferred_rooms` / `preferred_area_sqm`: rezerva tabelului
-                // de membri când omul n-a scris nimic pentru grupul ăsta.
+                // `preferred_rooms` / `preferred_area_sqm`: camerele și
+                // suprafața din tabelul de membri (singura lor sursă).
                 // Scrise pe litere: `profiles_visible` e înghețat la 31 de
                 // coloane, iar acestea două sunt printre ele (le citește și
                 // `organizare-apartamente.js`).
@@ -2511,13 +2516,15 @@ function renderMembers(members, adminId) {
 // ── TABELUL CU MEMBRII ȘI CE ÎȘI DORESC ──
 // Pasul 2 din planul paginii de grup (13 dec. 2026). Vine din Excel-ul pe
 // care și-l fac grupurile reale pe WhatsApp: camere, suprafață, cash pentru
-// teren, credit sau tranșe. Datele stau în `grup_membru_preferinte`, aceeași
-// tabelă pe care o citește și scrie pagina de împărțire pe apartamente
+// teren, credit sau tranșe. Cash-ul și plata stau în `grup_membru_preferinte`,
+// aceeași tabelă pe care o citește și scrie pagina de împărțire pe apartamente
 // (`organizare-apartamente.js`), deci ce scrie omul aici apare și acolo.
 //
-// ⚠️ Camerele și suprafața: NULL înseamnă „ca în profil". Gol în tabel = se
-//    arată valoarea din profil, mai ștearsă. Nu se copiază profilul în
-//    tabelă: copia ar rămâne veche după ce omul își schimbă profilul.
+// ⚠️ Camerele și suprafața vin DOAR din profil (decizia lui Lucian, 13 dec.):
+//    un singur loc, nu „profil + ajustare pe grup". Coloanele `nr_camere` /
+//    `mpu_dorit` din tabelă rămân cu ce s-a scris în ele, dar nu se citesc.
+//    Pe rândul meu, un link spre profil; nu scriem în `profiles` de aici
+//    (regulile de „profil complet" stau în alte cinci locuri).
 // ⚠️ Bugetul total, etajul, parcarea, boxa și nota rămân doar în pagina de
 //    împărțire. Upsert-ul de aici trimite DOAR câmpul schimbat, ca să nu le
 //    șteargă (PostgREST actualizează numai coloanele trimise).
@@ -2548,11 +2555,12 @@ function tabelMembri(lista, adminId, isAgencyUser) {
         const profileHref = isAgencyUser ? '#' : `profile-view-new.html?id=${m.user_id}`;
         const linkExtra = isAgencyUser ? ' style="pointer-events:none; cursor:default;"' : '';
 
-        // Din profil: `preferred_rooms` e text („5+"), de aici parseInt.
-        const camereProfil = m.profile && m.profile.preferred_rooms != null
-            ? parseInt(m.profile.preferred_rooms, 10) : null;
-        const mpProfil = m.profile && m.profile.preferred_area_sqm != null
-            ? Number(m.profile.preferred_area_sqm) : null;
+        // Camerele și suprafața: doar din profil, la toți (vezi mai sus).
+        // `preferred_rooms` e text și poate fi „5+": se arată cum e scris.
+        const camere = m.profile && m.profile.preferred_rooms != null && m.profile.preferred_rooms !== ''
+            ? escapeHtml(String(m.profile.preferred_rooms)) : '–';
+        const mp = m.profile && m.profile.preferred_area_sqm != null
+            ? Number(m.profile.preferred_area_sqm) + ' mp' : '–';
 
         const numeCel = `
             <td class="mt-nume">
@@ -2563,21 +2571,16 @@ function tabelMembri(lista, adminId, isAgencyUser) {
         const kickCel = `<td class="mt-actiune">${canKick ? `<button class="btn-kick-member" onclick="openKickModal('${m.user_id}', '${escapeHtml(name)}')" title="Propune excludere"><i class="fas fa-user-slash"></i></button>` : ''}</td>`;
 
         if (isMe) {
-            // Rândul meu: câmpuri de editat. Se salvează la `change`, adică la
-            // alegerea din listă sau la ieșirea din căsuța de număr.
-            const optCamere = [1, 2, 3, 4, 5].map(n =>
-                `<option value="${n}"${p.nr_camere === n ? ' selected' : ''}>${n}</option>`).join('');
+            // Rândul meu: cash-ul și plata se editează aici și se salvează la
+            // `change` (alegerea din listă sau ieșirea din căsuță). Camerele și
+            // suprafața se schimbă din profil: link, nu câmp.
             const optPlata = Object.keys(MOD_PLATA).map(k =>
                 `<option value="${k}"${p.mod_plata === k ? ' selected' : ''}>${MOD_PLATA[k]}</option>`).join('');
             return `
                 <tr class="mt-rand-eu">
                     ${numeCel}
-                    <td data-eticheta="Camere"><select class="mt-camp" aria-label="Camere" onchange="salveazaPreferinta('nr_camere', this)">
-                        <option value="">${camereProfil != null ? camereProfil + ' (profil)' : '–'}</option>${optCamere}
-                    </select></td>
-                    <td data-eticheta="Suprafață"><input class="mt-camp mt-numar" type="number" min="20" max="500" step="1" aria-label="Suprafață utilă, mp"
-                        placeholder="${mpProfil != null ? mpProfil + ' (profil)' : 'mp'}" value="${p.mpu_dorit != null ? Number(p.mpu_dorit) : ''}"
-                        onchange="salveazaPreferinta('mpu_dorit', this)"></td>
+                    <td data-eticheta="Camere">${camere}</td>
+                    <td data-eticheta="Suprafață">${mp} <a class="mt-link-profil" href="profile-edit-new.html">schimbă în profil</a></td>
                     <td data-eticheta="Cash teren"><input class="mt-camp mt-numar" type="number" min="0" step="1000" aria-label="Cash pentru teren, euro"
                         placeholder="€" value="${p.buget_teren_cash != null ? Number(p.buget_teren_cash) : ''}"
                         onchange="salveazaPreferinta('buget_teren_cash', this)"></td>
@@ -2588,12 +2591,6 @@ function tabelMembri(lista, adminId, isAgencyUser) {
                 </tr>`;
         }
 
-        const camere = p.nr_camere != null
-            ? String(p.nr_camere)
-            : (camereProfil != null ? `<span class="mt-din-profil" title="din profil">${camereProfil}</span>` : '–');
-        const mp = p.mpu_dorit != null
-            ? Number(p.mpu_dorit) + ' mp'
-            : (mpProfil != null ? `<span class="mt-din-profil" title="din profil">${mpProfil} mp</span>` : '–');
         const cash = p.buget_teren_cash != null ? formatEuro(p.buget_teren_cash) : '–';
         const plata = p.mod_plata && MOD_PLATA[p.mod_plata] ? MOD_PLATA[p.mod_plata] : '–';
 
@@ -2615,7 +2612,7 @@ function tabelMembri(lista, adminId, isAgencyUser) {
             </tr></thead>
             <tbody>${randuri}</tbody>
         </table>
-        <p class="mt-nota">Le văd doar membrii grupului. Valorile mai șterse vin din profil: le schimbi pentru grupul acesta din rândul tău, care se salvează singur.</p>`;
+        <p class="mt-nota">Le văd doar membrii grupului. Camerele și suprafața vin din profilul fiecăruia. Cash-ul și plata le completezi în rândul tău și se salvează singure.</p>`;
 }
 
 // Salvează UN câmp din rândul meu. Trimite doar câmpul acela (vezi mai sus).

@@ -273,12 +273,14 @@ function culoareFila(scor){
            text: l < 66 ? '#F7F4EE' : '#1A1815' };
 }
 
-/* Ce vrea omul: profilul e baza, preferința de grup e deasupra. NULL în
-   preferință înseamnă „ca în profil", iar întrebarea se pune de fiecare dată,
-   ca să nu rămână o copie veche după ce omul își schimbă profilul. */
-function camere(m){ return m.pref.camere != null ? m.pref.camere : m.profil.camere; }
-function mpDorit(m){ return m.pref.mp != null ? m.pref.mp : m.profil.mp; }
-function dinProfil(m){ return m.pref.camere == null && m.pref.mp == null; }
+/* Ce vrea omul: camerele și suprafața vin DOAR din profil (decizia lui Lucian,
+   13 dec. 2026). Până atunci se puteau „ajusta pentru grupul acesta"
+   (`grup_membru_preferinte.nr_camere` / `mpu_dorit`), iar un om ajungea cu
+   trei cifre diferite: profil, grup și apartamentul ales. Coloanele rămân în
+   bază, cu ce s-a scris în ele, dar nu le mai citește și nu le mai scrie
+   nicio pagină. La fel în tabelul de membri din `grup-details.html`. */
+function camere(m){ return m.profil.camere; }
+function mpDorit(m){ return m.profil.mp; }
 
 /* ═══════════════════════════════════════════════════════════════════════════
    SCRIERILE
@@ -988,8 +990,7 @@ function renderMembri(){
         (m.id === eu ? '<button class="btn-mic" onclick="deschidePreferinte()">Modifică</button>' : '') +
       '</div>' +
       '<div class="cere">' + fmt(mpDorit(m)) + ' mp · ' + camere(m) + ' camere ' +
-        (dinProfil(m) ? '<span class="sursa">din profil</span>'
-                      : '<span class="sursa alt">ajustat aici</span>') + '</div>' +
+        '<span class="sursa">din profil</span></div>' +
       '<div class="cere">' + (ETAJE[m.pref.etaj] || 'etaj nespecificat') +
         (extra.length ? ' · ' + extra.join(' · ') : '') + '</div>' +
       (b_.length ? '<div class="bani">' + b_.join(' · ') + '</div>'
@@ -1686,8 +1687,6 @@ window.deschidePreferinte = function (){
   const m = membri.find(x => x.id === eu);
   if (!m) return;
   const f = document.getElementById('formPref');
-  const optCamere = [1,2,3,4,5].map(n =>
-    '<option value="' + n + '"' + (m.pref.camere === n ? ' selected' : '') + '>' + n + ' camere</option>').join('');
   const optEtaj = Object.keys(ETAJE).map(k =>
     '<option value="' + k + '"' + (m.pref.etaj === k ? ' selected' : '') + '>' + ETAJE[k] + '</option>').join('');
   const optParcare = [0,1,2].map(n =>
@@ -1700,16 +1699,9 @@ window.deschidePreferinte = function (){
     '<div class="pref-corp">' +
       '<div class="pref-din-profil">Din profilul tău: <b>' + (m.profil.camere || '?') + ' camere</b>, <b>' +
         (m.profil.mp || '?') + ' mp utili</b>. Se folosesc pe toate terenurile și în toate grupurile. ' +
-        'Le schimbi din <a href="profile-edit-new.html">profil</a>, ca să nu le rescrii de fiecare dată. ' +
-        'Mai jos le poți ajusta doar pentru grupul acesta.</div>' +
+        'Le schimbi din <a href="profile-edit-new.html">profil</a>.</div>' +
 
-      '<div class="pref-sectiune"><div class="pref-titlu">Apartamentul</div><div class="pref-rand trei">' +
-        '<label class="pref-camp"><span>Camere</span><select id="pCamere">' +
-          '<option value="">ca în profil (' + (m.profil.camere || '?') + ')</option>' + optCamere + '</select></label>' +
-        '<label class="pref-camp"><span>Suprafață utilă</span><span class="camp-cu-unitate">' +
-          '<input type="number" id="pMp" min="20" max="500" step="1" placeholder="ca în profil (' +
-          (m.profil.mp || '?') + ')" value="' + (m.pref.mp != null ? m.pref.mp : '') + '">' +
-          '<span class="unitate">mp</span></span></label>' +
+      '<div class="pref-sectiune"><div class="pref-titlu">Apartamentul</div><div class="pref-rand doua">' +
         '<label class="pref-camp"><span>Etaj</span><select id="pEtaj">' + optEtaj + '</select></label>' +
       '</div></div>' +
 
@@ -1753,8 +1745,6 @@ window.salveazaPreferinte = async function (){
     return v === '' ? null : Number(v);
   };
   const nou = {
-    camere:  nr('pCamere'),
-    mp:      nr('pMp'),
     etaj:    document.getElementById('pEtaj').value,
     parcare: Number(document.getElementById('pParcare').value),
     boxa:    document.getElementById('pBoxa').value === 'da',
@@ -1769,7 +1759,9 @@ window.salveazaPreferinte = async function (){
   try {
     const { error } = await sb.from('grup_membru_preferinte').upsert({
       grup_id: grupId, user_id: eu,
-      nr_camere: nou.camere, mpu_dorit: nou.mp, etaj: nou.etaj,
+      /* `nr_camere` / `mpu_dorit` NU se mai trimit: camerele și suprafața
+         vin doar din profil (13 dec. 2026). Netrimise, rămân neatinse. */
+      etaj: nou.etaj,
       locuri_parcare: nou.parcare, boxa: nou.boxa,
       buget_teren_cash: nou.cash, buget_total: nou.total,
       note: nou.note || null, updated_at: new Date().toISOString()
@@ -2011,8 +2003,6 @@ async function oaPorneste(){
         mp: p.preferred_area_sqm != null ? Number(p.preferred_area_sqm) : null
       },
       pref: {
-        camere: pr.nr_camere != null ? Number(pr.nr_camere) : null,
-        mp: pr.mpu_dorit != null ? Number(pr.mpu_dorit) : null,
         etaj: pr.etaj || 'orice',
         parcare: pr.locuri_parcare != null ? Number(pr.locuri_parcare) : 0,
         boxa: pr.boxa === true,
