@@ -301,6 +301,64 @@
 
         .member-role--admin { color: #c2604a; font-weight: 600; }
 
+        /* ── TABELUL CU MEMBRII (pasul 2, 13 dec. 2026) ──
+           Îl văd doar membrii, fondatorul și superadminul; ceilalți logați
+           rămân pe `.members-grid`. Pe telefon fiecare rând devine o fișă,
+           cu eticheta scrisă din `data-eticheta` (vezi @media mai jos). */
+        .membri-tabel-wrap { overflow-x: auto; }
+        .membri-tabel {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+        }
+        .membri-tabel th {
+            text-align: left;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: #8a8a8a;
+            padding: 0.35rem 0.5rem;
+            border-bottom: 1px solid #ece7dc;
+            white-space: nowrap;
+        }
+        .membri-tabel td {
+            padding: 0.45rem 0.5rem;
+            border-bottom: 1px solid #f3f0e7;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+        .membri-tabel td.mt-nume { white-space: normal; }
+        .membri-tabel td.mt-nume a { color: #1a1a1a; font-weight: 500; text-decoration: none; }
+        .membri-tabel td.mt-nume a:hover { text-decoration: underline; }
+        .mt-admin, .mt-eu {
+            display: inline-block;
+            margin-left: 6px;
+            font-size: 0.68rem;
+            font-weight: 600;
+            vertical-align: middle;
+        }
+        .mt-admin { color: #c2604a; }
+        .mt-eu { color: #8a8a8a; font-weight: 500; }
+        .mt-rand-eu td { background: #faf8f3; }
+        .mt-din-profil { color: #a8a29a; }
+        .mt-actiune { width: 1%; text-align: right; }
+        .mt-camp {
+            font: inherit;
+            font-size: 0.82rem;
+            padding: 0.25rem 0.4rem;
+            border: 1px solid #ddd5c6;
+            border-radius: 6px;
+            background: #fff;
+            max-width: 100%;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .mt-numar { width: 7.5rem; }
+        .mt-camp.mt-salvat { border-color: #4a8a5c; box-shadow: 0 0 0 2px rgba(74,138,92,0.15); }
+        .mt-nota {
+            margin-top: 0.5rem;
+            font-size: 0.75rem;
+            color: #8a8a8a;
+        }
+
         /* Cele două jumătăți ale rândului pliat cu zonele și interesele */
         .pref-bloc + .pref-bloc { margin-top: 1rem; }
         .pref-eticheta {
@@ -1138,6 +1196,32 @@
                 gap: 0.4rem;
             }
             .member-role:not(.member-role--admin) { display: none; }
+
+            /* Tabelul de membri, pe telefon: o fișă pe om, nu un tabel lat
+               de derulat în lateral. Numele pe tot rândul, dedesubt patru
+               perechi „etichetă: valoare", câte două pe rând. */
+            .membri-tabel thead { display: none; }
+            .membri-tabel, .membri-tabel tbody { display: block; }
+            .membri-tabel tr {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 0.2rem 0.75rem;
+                padding: 0.6rem 0.5rem;
+                border-bottom: 1px solid #f3f0e7;
+            }
+            .membri-tabel td { display: block; padding: 0; border: 0; white-space: normal; }
+            .membri-tabel td.mt-nume { grid-column: 1 / -1; padding-bottom: 0.15rem; }
+            .membri-tabel td[data-eticheta]::before {
+                content: attr(data-eticheta);
+                display: block;
+                font-size: 0.68rem;
+                color: #8a8a8a;
+            }
+            .membri-tabel td.mt-actiune { grid-column: 1 / -1; width: auto; }
+            .membri-tabel td.mt-actiune:empty { display: none; }
+            .mt-rand-eu { background: #faf8f3; border-radius: 8px; }
+            .mt-rand-eu td { background: none; }
+            .mt-camp, .mt-numar { width: 100%; }
             .member-avatar { width: 26px; height: 26px; font-size: 0.72rem; }
             .member-name { font-size: 0.82rem; }
 
@@ -1709,6 +1793,12 @@ let canEditChecklist = false;
 let poateScrieNote = false;
 let members = [];
 let pendingRequests = [];
+// Preferințele din grupul ăsta (`grup_membru_preferinte`), pe `user_id`.
+// Se cer DOAR dacă omul e membru, fondator sau superadmin: sunt sume de
+// bani. RLS-ul le-ar refuza oricum celorlalți (listă goală), dar nici nu le
+// cerem, ca să nu pară că „nimeni n-a completat nimic".
+let preferinteMembri = {};
+let vedePreferinte = false;
 
 // ── REÎNCĂRCARE SIGURĂ A PAGINII ──
 // Aproape fiecare acțiune de pe pagină (aprobare, respingere, plecare, vot)
@@ -1839,7 +1929,12 @@ async function loadGroupDetails() {
             const userIds = members.map(m => m.user_id);
             const { data: profilesData } = await sb
                 .from('profiles_visible')
-                .select('user_id, pseudonym, account_status, is_demo')
+                // `preferred_rooms` / `preferred_area_sqm`: rezerva tabelului
+                // de membri când omul n-a scris nimic pentru grupul ăsta.
+                // Scrise pe litere: `profiles_visible` e înghețat la 31 de
+                // coloane, iar acestea două sunt printre ele (le citește și
+                // `organizare-apartamente.js`).
+                .select('user_id, pseudonym, account_status, is_demo, preferred_rooms, preferred_area_sqm')
                 .in('user_id', userIds);
             
             // Attach profile to each member
@@ -1909,6 +2004,22 @@ async function loadGroupDetails() {
                   .then(({ error }) => {
                       if (error) console.warn('vizita pe grup:', error);
                   }, e => console.warn('vizita pe grup:', e));
+            }
+
+            // ── PREFERINȚELE MEMBRILOR (tabelul de membri) ──
+            // `select('*')`, nu coloane pe litere: dacă `mod_plata` încă nu
+            // există în bază, o listă cu ea ar face toată cererea să crape,
+            // iar tabelul ar rămâne fără camere și suprafețe.
+            // Dacă pică, tabelul se desenează cu ce e în profil; nu oprim pagina.
+            vedePreferinte = isMember || isSuperAdmin;
+            preferinteMembri = {};
+            if (vedePreferinte) {
+                const { data: prefData, error: prefError } = await sb
+                    .from('grup_membru_preferinte')
+                    .select('*')
+                    .eq('grup_id', groupId);
+                if (prefError) console.warn('preferințele membrilor:', prefError);
+                (prefData || []).forEach(p => { preferinteMembri[p.user_id] = p; });
             }
         }
         
@@ -2335,9 +2446,21 @@ function renderMembers(members, adminId) {
 
     const isAgencyUser = currentUserProfile && currentUserProfile.account_type === 'profesional';
 
+    // Membrii, fondatorul și superadminul văd TABELUL cu preferințe (pasul 2
+    // din planul din 13 dec.). Ceilalți logați văd cardurile cu nume, ca
+    // înainte: nu au voie la sumele de bani.
+    grid.className = vedePreferinte ? 'membri-tabel-wrap' : 'members-grid';
+    const vizibili = vedePreferinte ? MEMBRI_VIZIBILI_TABEL : MEMBRI_VIZIBILI;
+    if (vedePreferinte) {
+        // Rândul meu primul: e singurul pe care îl pot edita, și altfel ar
+        // putea cădea sub „Încă N membri".
+        members = members.slice().sort((a, b) =>
+            (b.user_id === currentUser.id) - (a.user_id === currentUser.id));
+    }
+
     // Butonul „încă N membri" se aprinde doar dacă sunt mai mulți decât încap
     const butonMai = document.getElementById('membriMai');
-    const ascunsi = members.length - MEMBRI_VIZIBILI;
+    const ascunsi = members.length - vizibili;
     if (butonMai) {
         if (ascunsi > 0) {
             butonMai.style.display = 'block';
@@ -2349,7 +2472,12 @@ function renderMembers(members, adminId) {
         }
     }
 
-    const deAratat = membriToti ? members : members.slice(0, MEMBRI_VIZIBILI);
+    const deAratat = membriToti ? members : members.slice(0, vizibili);
+
+    if (vedePreferinte) {
+        grid.innerHTML = tabelMembri(deAratat, adminId, isAgencyUser);
+        return;
+    }
 
     grid.innerHTML = deAratat.map(m => {
         const name = displayName(m.profile);
@@ -2378,6 +2506,150 @@ function renderMembers(members, adminId) {
             </div>
         `;
     }).join('');
+}
+
+// ── TABELUL CU MEMBRII ȘI CE ÎȘI DORESC ──
+// Pasul 2 din planul paginii de grup (13 dec. 2026). Vine din Excel-ul pe
+// care și-l fac grupurile reale pe WhatsApp: camere, suprafață, cash pentru
+// teren, credit sau tranșe. Datele stau în `grup_membru_preferinte`, aceeași
+// tabelă pe care o citește și scrie pagina de împărțire pe apartamente
+// (`organizare-apartamente.js`), deci ce scrie omul aici apare și acolo.
+//
+// ⚠️ Camerele și suprafața: NULL înseamnă „ca în profil". Gol în tabel = se
+//    arată valoarea din profil, mai ștearsă. Nu se copiază profilul în
+//    tabelă: copia ar rămâne veche după ce omul își schimbă profilul.
+// ⚠️ Bugetul total, etajul, parcarea, boxa și nota rămân doar în pagina de
+//    împărțire. Upsert-ul de aici trimite DOAR câmpul schimbat, ca să nu le
+//    șteargă (PostgREST actualizează numai coloanele trimise).
+
+// Cu un tabel, un rând are 40 de pixeli, nu un card: încap mai mulți.
+const MEMBRI_VIZIBILI_TABEL = 10;
+
+// Listă închisă, la fel ca în `check`-ul din
+// `db_schema/tabel-membri-grup/2-coloana-mod-plata.sql`.
+const MOD_PLATA = {
+    credit:   'credit bancar',
+    transe:   'tranșe din bani proprii',
+    combinat: 'credit + tranșe',
+    nu_stiu:  'încă nu știu'
+};
+
+function formatEuro(n) {
+    return Number(n).toLocaleString('ro-RO', { maximumFractionDigits: 0 }) + ' €';
+}
+
+function tabelMembri(lista, adminId, isAgencyUser) {
+    const randuri = lista.map(m => {
+        const p = preferinteMembri[m.user_id] || {};
+        const name = displayName(m.profile);
+        const isAdminMember = m.user_id === adminId;
+        const isMe = currentUser && m.user_id === currentUser.id;
+        const canKick = isMember && !isMe && members.length >= 3;
+        const profileHref = isAgencyUser ? '#' : `profile-view-new.html?id=${m.user_id}`;
+        const linkExtra = isAgencyUser ? ' style="pointer-events:none; cursor:default;"' : '';
+
+        // Din profil: `preferred_rooms` e text („5+"), de aici parseInt.
+        const camereProfil = m.profile && m.profile.preferred_rooms != null
+            ? parseInt(m.profile.preferred_rooms, 10) : null;
+        const mpProfil = m.profile && m.profile.preferred_area_sqm != null
+            ? Number(m.profile.preferred_area_sqm) : null;
+
+        const numeCel = `
+            <td class="mt-nume">
+                <a href="${profileHref}"${linkExtra}>${escapeHtml(name)}</a>${m.profile?.is_demo ? '<span class="member-exemplu">Exemplu</span>' : ''}
+                ${isAdminMember ? '<span class="mt-admin">Administrator</span>' : ''}
+                ${isMe ? '<span class="mt-eu">tu</span>' : ''}
+            </td>`;
+        const kickCel = `<td class="mt-actiune">${canKick ? `<button class="btn-kick-member" onclick="openKickModal('${m.user_id}', '${escapeHtml(name)}')" title="Propune excludere"><i class="fas fa-user-slash"></i></button>` : ''}</td>`;
+
+        if (isMe) {
+            // Rândul meu: câmpuri de editat. Se salvează la `change`, adică la
+            // alegerea din listă sau la ieșirea din căsuța de număr.
+            const optCamere = [1, 2, 3, 4, 5].map(n =>
+                `<option value="${n}"${p.nr_camere === n ? ' selected' : ''}>${n}</option>`).join('');
+            const optPlata = Object.keys(MOD_PLATA).map(k =>
+                `<option value="${k}"${p.mod_plata === k ? ' selected' : ''}>${MOD_PLATA[k]}</option>`).join('');
+            return `
+                <tr class="mt-rand-eu">
+                    ${numeCel}
+                    <td data-eticheta="Camere"><select class="mt-camp" aria-label="Camere" onchange="salveazaPreferinta('nr_camere', this)">
+                        <option value="">${camereProfil != null ? camereProfil + ' (profil)' : '–'}</option>${optCamere}
+                    </select></td>
+                    <td data-eticheta="Suprafață"><input class="mt-camp mt-numar" type="number" min="20" max="500" step="1" aria-label="Suprafață utilă, mp"
+                        placeholder="${mpProfil != null ? mpProfil + ' (profil)' : 'mp'}" value="${p.mpu_dorit != null ? Number(p.mpu_dorit) : ''}"
+                        onchange="salveazaPreferinta('mpu_dorit', this)"></td>
+                    <td data-eticheta="Cash teren"><input class="mt-camp mt-numar" type="number" min="0" step="1000" aria-label="Cash pentru teren, euro"
+                        placeholder="€" value="${p.buget_teren_cash != null ? Number(p.buget_teren_cash) : ''}"
+                        onchange="salveazaPreferinta('buget_teren_cash', this)"></td>
+                    <td data-eticheta="Plata"><select class="mt-camp" aria-label="Credit sau tranșe" onchange="salveazaPreferinta('mod_plata', this)">
+                        <option value="">–</option>${optPlata}
+                    </select></td>
+                    ${kickCel}
+                </tr>`;
+        }
+
+        const camere = p.nr_camere != null
+            ? String(p.nr_camere)
+            : (camereProfil != null ? `<span class="mt-din-profil" title="din profil">${camereProfil}</span>` : '–');
+        const mp = p.mpu_dorit != null
+            ? Number(p.mpu_dorit) + ' mp'
+            : (mpProfil != null ? `<span class="mt-din-profil" title="din profil">${mpProfil} mp</span>` : '–');
+        const cash = p.buget_teren_cash != null ? formatEuro(p.buget_teren_cash) : '–';
+        const plata = p.mod_plata && MOD_PLATA[p.mod_plata] ? MOD_PLATA[p.mod_plata] : '–';
+
+        return `
+            <tr>
+                ${numeCel}
+                <td data-eticheta="Camere">${camere}</td>
+                <td data-eticheta="Suprafață">${mp}</td>
+                <td data-eticheta="Cash teren">${cash}</td>
+                <td data-eticheta="Plata">${plata}</td>
+                ${kickCel}
+            </tr>`;
+    }).join('');
+
+    return `
+        <table class="membri-tabel">
+            <thead><tr>
+                <th>Nume</th><th>Camere</th><th>Suprafață utilă</th><th>Cash pentru teren</th><th>Credit sau tranșe</th><th></th>
+            </tr></thead>
+            <tbody>${randuri}</tbody>
+        </table>
+        <p class="mt-nota">Le văd doar membrii grupului. Valorile mai șterse vin din profil: le schimbi pentru grupul acesta din rândul tău, care se salvează singur.</p>`;
+}
+
+// Salvează UN câmp din rândul meu. Trimite doar câmpul acela (vezi mai sus).
+async function salveazaPreferinta(camp, el) {
+    const brut = el.value.trim();
+    let valoare;
+    if (camp === 'mod_plata') {
+        valoare = brut === '' ? null : brut;
+    } else {
+        valoare = brut === '' ? null : Number(brut);
+        if (valoare !== null && (!isFinite(valoare) || valoare < 0)) {
+            showToast('Scrie un număr pozitiv.', 'error');
+            return;
+        }
+    }
+    el.disabled = true;
+    try {
+        const { error } = await sb.from('grup_membru_preferinte').upsert({
+            grup_id: currentGroup.id,
+            user_id: currentUser.id,
+            [camp]: valoare,
+            updated_at: new Date().toISOString()
+        }, { onConflict: 'grup_id,user_id' });
+        if (error) throw error;
+        preferinteMembri[currentUser.id] = Object.assign(
+            {}, preferinteMembri[currentUser.id] || {}, { [camp]: valoare });
+        el.classList.add('mt-salvat');
+        setTimeout(() => el.classList.remove('mt-salvat'), 1200);
+    } catch (e) {
+        console.warn('nu s-a salvat preferința', camp, e);
+        showToast('Nu am putut salva. Încearcă din nou.', 'error');
+    } finally {
+        el.disabled = false;
+    }
 }
 
 // ── RENDER TERENURI ──
