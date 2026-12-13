@@ -937,23 +937,6 @@
             color: #8a8a8a;
         }
 
-        /* Trimiterile din capul paginii: una coboară în pagină, una iese la ghid */
-        .grup-header-trimiteri {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem 1.25rem;
-            margin-top: 1rem;
-            font-size: 0.8125rem;
-        }
-        .grup-header-trimiteri a {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
-            color: #555555;
-            text-decoration: none;
-        }
-        .grup-header-trimiteri a:hover { color: #1a1a1a; text-decoration: underline; }
-        .grup-header-trimiteri i { color: #c2604a; }
 
         /* Casetele de pași dintr-un capitol: aceleași `.cl-phase`, dar fără cardul
            alb din jur. Stau direct pe fundalul paginii, deasupra secțiunii în care
@@ -1172,10 +1155,6 @@
             .grup-header h1 { font-size: 1.25rem; }
             .grup-meta { gap: 0.25rem 0.9rem; font-size: 0.8rem; }
 
-            /* Cele două trimiteri stăteau una lângă alta și se rupeau urât;
-               una sub alta se citesc ca un mic cuprins. */
-            .grup-header-trimiteri { flex-direction: column; gap: 0.45rem; }
-
             /* Fraza de deasupra capitolelor: se citește o dată, la prima
                vizită, deci nu merită trei rânduri de fiecare dată. */
             .grup-header-intro { margin: -0.25rem 0 1rem; font-size: 0.8125rem; }
@@ -1365,22 +1344,13 @@
             </a>
             <div id="headerActionsLat" class="grup-header-lat"></div>
 
-            <!-- Trimiterile din capul paginii.
-                 „↓" coboară în pagină, „→" iese din ea: aceeași convenție ca în
-                 cuprinsul din homepage.
-                 ⚠️ Aici stătea linkul „Ce poți face într-un grup? Vezi ghidul",
-                 către `ghid.html#grupuri`. A ieșit pe 22 august, la cererea lui
-                 Lucian: pagina își explică acum singură capitolele. `ghid.html`
-                 rămâne linkat din subsolul site-ului, nu s-a șters.
-                 ⚠️ Pe 13 decembrie 2026 a ieșit și „Toți pașii într-un grup →"
-                 (spre `ce-este/cum-functioneaza.html`), tot la cererea lui
-                 Lucian. Pagina ghidului rămâne pe site. -->
-            <div class="grup-header-trimiteri">
-                <a href="#terenuriSection">
-                    <i class="fas fa-map-location-dot"></i>
-                    Terenurile grupului <span aria-hidden="true">↓</span>
-                </a>
-            </div>
+            <!-- ⚠️ Aici stăteau trimiterile din capul paginii, toate scoase la
+                 cererea lui Lucian: „Ce poți face într-un grup? Vezi ghidul"
+                 (22 august; `ghid.html` rămâne linkat din subsol), apoi, pe
+                 13 decembrie 2026, „Toți pașii într-un grup →" și „Terenurile
+                 grupului ↓" (terenurile sunt oricum la un scroll mai jos).
+                 Dacă vreodată revine o trimitere aici, stilul ei a ieșit și el
+                 (`.grup-header-trimiteri`). -->
 
             <!-- Descrierea și membrii sunt PARTEA CARDULUI ĂSTUIA, nu carduri
                  separate (cerut de Lucian, 22 august): țin de identitatea
@@ -1510,9 +1480,9 @@
              Singurul capitol care NU e `member-only`: terenurile unui grup se
              văd de orice om logat, ca înainte. Doar casetele cu explicații
              dinăuntru sunt pentru membri.
-             ⚠️ `id="terenuriSection"` stă pe capitol, nu pe lista de terenuri:
-             e ținta linkului „Terenurile grupului ↓" din capul paginii, iar
-             omul trebuie să aterizeze pe titlul capitolului. -->
+             `id="terenuriSection"` a fost ținta linkului „Terenurile grupului ↓"
+             din capul paginii (scos 13 decembrie 2026); rămâne, ca ancoră
+             pentru `grup-details.html?id=…#terenuriSection`. -->
         <section id="terenuriSection" class="capitol">
             <h2 class="capitol-titlu">Terenurile</h2>
 
