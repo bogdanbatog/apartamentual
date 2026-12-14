@@ -2654,9 +2654,9 @@ function renderWhatsApp(group) {
 // patru înseamnă tot două rânduri; cu opt, lista de membri ocupa singură un
 // ecran întreg înainte ca omul să ajungă la primul lucru de făcut în grup
 // (cererea lui Lucian, 24 august).
-// ⚠️ Se citește o singură dată, la încărcare. Cine rotește telefonul rămâne cu
-// numărul de la pornire, ceea ce e în regulă: butonul „Încă N membri" e acolo.
-const MEMBRI_VIZIBILI = (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) ? 4 : 8;
+// Din 14 dec.: trei, pe orice ecran (cererea lui Lucian: lista era prea
+// lungă). Restul stă sub butonul „Încă N membri ↓".
+const MEMBRI_VIZIBILI = 3;
 let membriToti = false;
 
 function toggleTotiMembrii() {
@@ -2777,8 +2777,9 @@ function renderMembers(members, adminId) {
 //    împărțire. Upsert-ul de aici trimite DOAR câmpul schimbat, ca să nu le
 //    șteargă (PostgREST actualizează numai coloanele trimise).
 
-// Cu un tabel, un rând are 40 de pixeli, nu un card: încap mai mulți.
-const MEMBRI_VIZIBILI_TABEL = 10;
+// Tabelul arată tot trei rânduri, ca și cardurile (cererea lui Lucian, 14 dec.).
+// Primul e mereu rândul meu (vezi sortarea din `renderMembers`).
+const MEMBRI_VIZIBILI_TABEL = 3;
 
 // Listă închisă, la fel ca în `check`-ul din
 // `db_schema/tabel-membri-grup/2-coloana-mod-plata.sql`.
