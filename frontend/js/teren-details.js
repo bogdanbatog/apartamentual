@@ -19,6 +19,13 @@ const statusMapping = {
 // Global state for group likes
 let userGroups = [];
 let terenGroupLikes = [];
+// Doar pentru superadmin: TOATE grupurile nearhivate, ca să poată trimite
+// terenul unui grup din care nu face parte. Pentru ceilalți rămâne null.
+// Baza îi dă voie prin politica „Super admins can link terrain to any group”
+// (db_schema/superadmin-trimite-teren/1-politica-insert-superadmin.sql);
+// ștergerea îi era deja permisă din 1 august.
+let toateGrupurile = null;
+let filtruGrupuri = '';
 let currentTerenId = null;
 // Profilul celui logat, sau null. Îl ține minte fiindcă `renderGroupLikesSection`
 // se apelează și după o apăsare pe „Adaugă", nu doar la încărcarea paginii, și
@@ -212,6 +219,24 @@ async function fetchUserGroups() {
     }
 }
 
+// Toate grupurile nearhivate, pentru superadmin. Sortarea se face la afișare.
+async function fetchToateGrupurile() {
+    try {
+        const { data, error } = await supabase
+            .from('grupuri')
+            .select('id, nume, status')
+            .neq('status', 'arhivat');
+        if (error) {
+            console.error('Error fetching all groups:', error);
+            return [];
+        }
+        return data || [];
+    } catch (error) {
+        console.error('Error fetching all groups:', error);
+        return [];
+    }
+}
+
 // Fetch which groups have liked this teren
 async function fetchTerenGroupLikes(terenId) {
     try {
@@ -250,7 +275,9 @@ async function toggleGroupLike(grupId) {
             if (error) throw error;
             
             terenGroupLikes = terenGroupLikes.filter(id => id !== grupId);
-            showToast('Terenul a fost eliminat din favoritele grupului.', 'success');
+            showToast(toateGrupurile
+                ? 'Terenul a fost scos din lista grupului.'
+                : 'Terenul a fost eliminat din favoritele grupului.', 'success');
         } else {
             // Add like
             const { data: { user } } = await supabase.auth.getUser();
@@ -270,11 +297,18 @@ async function toggleGroupLike(grupId) {
             if (error) throw error;
             
             terenGroupLikes.push(grupId);
-            showToast('Terenul a fost adăugat la favoritele grupului!', 'success');
+            showToast(toateGrupurile
+                ? 'Terenul a fost trimis grupului. Îl văd pe pagina grupului.'
+                : 'Terenul a fost adăugat la favoritele grupului!', 'success');
         }
 
-        // Update UI
-        renderGroupLikesSection();
+        // Update UI. La superadmin se redesenează doar lista, ca să nu se
+        // piardă textul scris în căsuța de căutare.
+        if (toateGrupurile) {
+            renderListaGrupuriSuperadmin();
+        } else {
+            renderGroupLikesSection();
+        }
         
     } catch (error) {
         console.error('Error toggling group like:', error);
@@ -328,6 +362,13 @@ function renderGroupLikesSection() {
         return;
     }
 
+    // Superadmin: toate grupurile, cu căutare după nume. Are întâietate față
+    // de „grupurile tale", fiindcă superadminul nu e membru nicăieri.
+    if (toateGrupurile) {
+        renderGrupuriSuperadmin(container, body);
+        return;
+    }
+
     // Logat, dar în niciun grup.
     if (userGroups.length === 0) {
         body.innerHTML = `
@@ -350,6 +391,73 @@ function renderGroupLikesSection() {
     }).join('');
 
     body.innerHTML = `<div class="td-mygroups">${groupsHtml}</div>`;
+}
+
+// Varianta de superadmin a cardului. Titlul și explicația se schimbă (nu sunt
+// „grupurile lui"), iar dedesubt: căsuța de căutare + lista. Căsuța se scrie o
+// singură dată; la fiecare tastă se redesenează doar lista, altfel s-ar pierde
+// cursorul din căsuță.
+// Fără vot automat și fără email către membri (decis de Lucian, 14 dec.):
+// terenul apare pe pagina grupului, iar linkul îl dă el pe WhatsApp.
+function renderGrupuriSuperadmin(container, body) {
+    const titlu = container.querySelector('h3');
+    const explicatie = container.querySelector('h3 + p');
+    if (titlu) titlu.textContent = 'Trimite terenul unui grup';
+    if (explicatie) {
+        explicatie.textContent = 'Ești superadmin, deci vezi toate grupurile, nu doar pe ale tale. ' +
+            'Terenul apare în lista grupului, fără email către membri.';
+    }
+
+    body.innerHTML = `
+        <input type="search" id="td-cauta-grup" class="td-cauta-grup"
+               placeholder="Caută grupul după nume" autocomplete="off"
+               value="${escapeHtml(filtruGrupuri)}">
+        <div class="td-mygroups td-mygroups--toate" id="td-lista-grupuri"></div>
+    `;
+
+    const cauta = document.getElementById('td-cauta-grup');
+    cauta.addEventListener('input', function() {
+        filtruGrupuri = cauta.value;
+        renderListaGrupuriSuperadmin();
+    });
+
+    renderListaGrupuriSuperadmin();
+}
+
+function renderListaGrupuriSuperadmin() {
+    const lista = document.getElementById('td-lista-grupuri');
+    if (!lista || !toateGrupurile) return;
+
+    // Potrivire fără diacritice și fără majuscule („Judetului" găsește „Județului").
+    const fara = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const cautat = fara(filtruGrupuri.trim());
+
+    // Întâi grupurile care au deja terenul, apoi restul, alfabetic.
+    const grupuri = toateGrupurile
+        .filter(g => !cautat || fara(g.nume).includes(cautat))
+        .sort((a, b) => {
+            const la = terenGroupLikes.includes(a.id) ? 0 : 1;
+            const lb = terenGroupLikes.includes(b.id) ? 0 : 1;
+            if (la !== lb) return la - lb;
+            return (a.nume || '').localeCompare(b.nume || '', 'ro');
+        });
+
+    if (grupuri.length === 0) {
+        lista.innerHTML = `<p class="td-empty">Niciun grup nu se potrivește cu „${escapeHtml(filtruGrupuri.trim())}".</p>`;
+        return;
+    }
+
+    lista.innerHTML = grupuri.map(group => {
+        const isLiked = terenGroupLikes.includes(group.id);
+        return `
+            <div class="td-mygroup${isLiked ? ' is-liked' : ''}">
+                <a href="grup-details.html?id=${encodeURIComponent(group.id)}" target="_blank" rel="noopener">${escapeHtml(group.nume)}</a>
+                <button type="button" class="td-btn td-btn--ghost td-btn--sm" onclick="toggleGroupLike('${group.id}')">
+                    ${isLiked ? 'Scoate' : 'Trimite'}
+                </button>
+            </div>
+        `;
+    }).join('');
 }
 
 // Check if teren is already liked and update button state
@@ -520,6 +628,10 @@ async function fetchTerenDetails() {
         userGroups = groups;
         terenGroupLikes = groupLikes;
         currentUserProfile = userProfile;
+        // Superadminul vede toate grupurile în cardul de trimis terenul.
+        if (userProfile && userProfile.is_super_admin) {
+            toateGrupurile = await fetchToateGrupurile();
+        }
 
         await displayTerenDetails(terenData, userProfile);
         renderGroupLikesSection();
@@ -1050,7 +1162,8 @@ function ordoneazaCardurileDeActiune(nrGrupuri, nrUtilizatori) {
     const cardGrupuri = document.getElementById('card-interested-groups');
     const cardUtilizatori = document.getElementById('card-interested-users');
 
-    const eInGrup = currentUserProfile && userGroups.length > 0;
+    // Superadminul e tratat ca „în grup": cardul de trimis terenul îi stă primul.
+    const eInGrup = currentUserProfile && (userGroups.length > 0 || !!toateGrupurile);
     const cuInteres = [];
     const faraInteres = [];
     (nrGrupuri > 0 ? cuInteres : faraInteres).push(cardGrupuri);

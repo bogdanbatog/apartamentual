@@ -473,6 +473,32 @@
     white-space: nowrap;
 }
 .td-mygroup .td-btn { flex: none; width: auto; margin-top: 0; }
+/* Varianta de superadmin: numele e link spre grup, lista are toate grupurile,
+   deci se derulează în card în loc să-l lungească. */
+.td-mygroup > a {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: inherit;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.td-mygroup > a:hover { text-decoration: underline; }
+.td-mygroups--toate {
+    max-height: 320px;
+    overflow-y: auto;
+}
+.td-cauta-grup {
+    width: 100%;
+    box-sizing: border-box;
+    font: inherit;
+    font-size: 0.9rem;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    border: 1px solid var(--slate-300);
+    border-radius: var(--radius-md);
+}
 /* Grup la care terenul e deja adăugat. */
 .td-mygroup.is-liked {
     background: var(--coral-50);

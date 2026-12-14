@@ -1698,7 +1698,7 @@
                      documente. Pozele și documentele merg TOATE în dosarul
                      privat al terenului (`teren_atasamente` + bucketul
                      `teren-documente`), nu în pozele publice: decizia lui
-                     Lucian, 14 dec. Aprinsă din JS doar pentru membri. -->
+                     Lucian, 14 dec. Aprinsă din JS pentru membri și superadmin. -->
                 <div id="terenRapid" class="tr-cutie" hidden>
                     <button type="button" class="btn-action btn-secondary" id="trDeschide" onclick="deschideTerenRapid()">
                         <i class="fas fa-plus"></i> Pune un teren găsit de voi
@@ -2257,11 +2257,12 @@ async function loadGroupDetails() {
         }
 
         // ── CÂTE DOCUMENTE ARE FIECARE TEREN (dosarul privat) ──
-        // Doar pentru membri și fondator: ei văd și urcă (`ta_select_membri`).
-        // Superadminul nu e în politică, ar primi zero și ar crede că dosarul
-        // e gol, deci nici nu cerem.
+        // Membrii și fondatorul (`ta_select_membri`) și superadminul
+        // (`ta_select_superadmin`, din `superadmin-vede-impartirea/2-politici.sql`).
+        // ⚠️ Până pe 14 dec. superadminul era scos de aici, pe motiv că nu e în
+        // politică; între timp a primit citirea, iar din 14 dec. și urcarea.
         docsTeren = {};
-        if (isMember && terenuri.length > 0) {
+        if ((isMember || isSuperAdmin) && terenuri.length > 0) {
             const { data: docsData, error: docsError } = await sb
                 .from('teren_atasamente')
                 .select('teren_id')
@@ -2463,9 +2464,18 @@ async function renderGroupDetails(group, members, terenuri, groupZones, groupTag
         renderTerenuri(terenuri);
     }
 
-    // Adăugarea rapidă de teren: doar membrii și fondatorul (`isMember` îl
-    // cuprinde și pe fondator). Superadminul nu, baza i-ar refuza legătura.
-    if (isMember) {
+    // Adăugarea rapidă de teren: membrii, fondatorul (`isMember` îl cuprinde)
+    // și, din 14 dec., superadminul, ca să vadă ce văd ei și să poată pune el
+    // un teren în grup. Baza îi dă voie prin politicile din
+    // `db_schema/superadmin-trimite-teren/` (1 = legătura, 2 = documentele).
+    if (isMember || isSuperAdmin) {
+        if (!isMember) {
+            // Superadminul nu votează, deci fără „cu 👍 de la tine".
+            document.querySelector('#terenRapid .tr-intro').textContent =
+                'Un teren găsit într-un anunț, de la un vecin sau de la un agent. ' +
+                'Apare imediat aici, fără vot și fără email către membri (ești superadmin). ' +
+                'În lista publică de terenuri intră după aprobare.';
+        }
         document.getElementById('terenRapid').hidden = false;
         pregatesteTerenRapid();
     }
@@ -2930,7 +2940,7 @@ function renderTerenuri(terenuri) {
 
                 ${vedePreferinte ? '<div class="tv-voturi" id="voturi-' + teren.id + '">' + htmlVoturi(teren.id) + '</div>' : ''}
 
-                ${isMember ? '<div class="tv-docs" id="docs-' + teren.id + '">' + htmlDocsCard(teren.id) + '</div>' : ''}
+                ${(isMember || isSuperAdmin) ? '<div class="tv-docs" id="docs-' + teren.id + '">' + htmlDocsCard(teren.id) + '</div>' : ''}
 
                 <!-- ⚠️ CASETA DE COMENTARII A IEȘIT DE AICI PE 30 AUGUST 2026.
                      Discuțiile despre un teren s-au mutat în jurnalul din
@@ -3226,7 +3236,7 @@ function legaZonaDocsCard(el) {
     if (!zona) return;
     const terenId = zona.dataset.teren;
     legaZonaFisiere(zona, async (fisiere) => {
-        if (!isMember || !currentUser) return;
+        if ((!isMember && !isSuperAdmin) || !currentUser) return;
         const text = zona.querySelector('span');
         zona.style.pointerEvents = 'none';
         text.textContent = fisiere.length === 1 ? 'Se urcă fișierul…' : 'Se urcă ' + fisiere.length + ' fișiere…';
@@ -3293,7 +3303,7 @@ function linkBun(s) { return /^https?:\/\/\S+$/i.test(s); }
 
 async function salveazaTerenRapid(ev) {
     ev.preventDefault();
-    if (!isMember || !currentUser || !currentGroup) return false;
+    if ((!isMember && !isSuperAdmin) || !currentUser || !currentGroup) return false;
 
     const titlu = document.getElementById('trTitlu').value.trim();
     const link = document.getElementById('trLink').value.trim();
@@ -3337,10 +3347,14 @@ async function salveazaTerenRapid(ev) {
         }
 
         // 3. 👍 de la cine l-a pus. Dacă pică, terenul e oricum în grup.
-        const { error: errVot } = await sb.from('grup_teren_voturi').insert({
-            grup_id: currentGroup.id, teren_id: teren.id, user_id: currentUser.id, vot: 1
-        });
-        if (errVot) console.warn('teren rapid, votul automat:', errVot);
+        //    Superadminul nu votează (baza oricum l-ar refuza), deci sare.
+        let errVot = true;
+        if (isMember) {
+            ({ error: errVot } = await sb.from('grup_teren_voturi').insert({
+                grup_id: currentGroup.id, teren_id: teren.id, user_id: currentUser.id, vot: 1
+            }));
+            if (errVot) console.warn('teren rapid, votul automat:', errVot);
+        }
         voturiTeren[teren.id] = errVot ? [] : [{ user_id: currentUser.id, vot: 1, comentariu: null }];
 
         // 4. Dosarul: fișierele, apoi linkul de Drive.
