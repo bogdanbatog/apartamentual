@@ -34,7 +34,8 @@ var PASI_CASETE = [
     // Partea aceea a rămas în ghid, marcată `doar-in-ghid`, deci în casetă
     // nu mai e: un subtitlu care promite ceva ce nu se vede la deschidere e
     // mai rău decât unul scurt.
-    sub: 'Pe ce canal se discută ce, de la WhatsApp la întâlnirea live' },
+    // 14 decembrie: doar WhatsApp, ca textul din `TEXT_PROPRIU_CASETE`.
+    sub: 'Discuția de zi cu zi, pe WhatsApp' },
 
   { key: 'c2',  ghid: 'organizarea',           culoare: '#2f8f5b',
     // Titlul s-a schimbat pe 22 august (cererea lui Lucian): pasul începe cu
@@ -83,6 +84,46 @@ var PASI_CASETE = [
 
 // Doar casetele care se bifează. A noua nu intră în numărătoare.
 var PASI_CU_BIFA = PASI_CASETE.filter(function(c){ return !c.faraBifa; });
+
+
+/* ══════════════════════════════════════════════════════════════════════
+   CASETE CU TEXT PROPRIU, ÎN LOCUL CELUI DIN GHID
+   ══════════════════════════════════════════════════════════════════════
+
+   Folosit de pagina grupului și de Spațiul tău din homepage. Ghidul public
+   (`ce-este/cum-functioneaza.html`) rămâne cu textul lui, pe larg.
+
+   c1: doar WhatsApp (decizia lui Lucian, 14 decembrie 2026). Anunțurile din
+       pagina grupului și emailul lor au fost scoase pe 13 decembrie, iar
+       grupurile reale vorbesc pe WhatsApp. Pe pagina grupului c1 nu mai
+       apare deloc; textul de aici e pentru Spațiul tău.
+   c5: rezumatul articolului despre asociere, cu ieșirea din grup într-o
+       frază (decizia lui Lucian, 13 decembrie 2026). Sursa:
+       `/a/cum-se-asociaza-un-grup-de-constructie.html`. Dacă articolul se
+       corectează pe fond, se recitește și rezumatul de aici.
+
+   ⚠️ Text citit de utilizatori: fără liniuța lungă de dialog.
+   ══════════════════════════════════════════════════════════════════════ */
+var TEXT_PROPRIU_CASETE = {
+  c1:
+    '<p>Discuția de zi cu zi a grupului se poartă pe WhatsApp. Linkul îl pune ' +
+    'fondatorul în pagina grupului, iar butonul verde de sub numele grupului ' +
+    'îl deschide pentru toți membrii, inclusiv pentru cine intră mai târziu.</p>',
+  c5:
+    '<p>Grupul se asociază printr-un contract între membri, scris împreună cu un ' +
+    'avocat și legalizat la notar. Membrii cumpără terenul ca persoane fizice, în ' +
+    'cote, iar la final fiecare devine proprietar pe apartamentul lui, prin ' +
+    'apartamentare. Așa am făcut și la Județului Housing.</p>' +
+    '<p>Contractul stabilește dinainte ce apartament și ce cotă are fiecare, cine ' +
+    'conduce asocierea, cum se iau deciziile, când se plătește și ce se întâmplă ' +
+    'la întârzieri.</p>' +
+    '<p>Dacă o familie vrea sau trebuie să iasă, pleacă și se găsește un ' +
+    'înlocuitor aprobat de grup. Cine pleacă își recuperează banii de la ' +
+    'înlocuitor, nu de la grup, la un preț calculat după o formulă stabilită de ' +
+    'la început.</p>' +
+    '<p><a href="/a/cum-se-asociaza-un-grup-de-constructie.html" target="_blank" rel="noopener">' +
+    'Citește articolul întreg despre asociere →</a></p>'
+};
 
 
 /* ══════════════════════════════════════════════════════════════════════

@@ -3544,29 +3544,11 @@ async function incarcaCasetePasi() {
     }
 }
 
-// Casete care au pe pagina grupului un text PROPRIU, în locul celui citit din
-// ghid. Ghidul (`ce-este/cum-functioneaza.html`) și Spațiul tău din homepage
-// rămân cu textul lor.
-// c5: rezumatul articolului despre asociere, cu ieșirea din grup într-o frază
-// (decizia lui Lucian, 13 decembrie 2026; caseta c9 despre ieșire a plecat din
-// pagina asta). Sursa: `/a/cum-se-asociaza-un-grup-de-constructie.html`. Dacă
-// articolul se corectează pe fond, se recitește și rezumatul de aici.
-// ⚠️ Text citit de utilizatori: fără liniuța lungă de dialog.
-const TEXT_DOAR_IN_GRUP = {
-    c5: `
-        <p>Grupul se asociază printr-un contract între membri, scris împreună cu un
-        avocat și legalizat la notar. Membrii cumpără terenul ca persoane fizice, în
-        cote, iar la final fiecare devine proprietar pe apartamentul lui, prin
-        apartamentare. Așa am făcut și la Județului Housing.</p>
-        <p>Contractul stabilește dinainte ce apartament și ce cotă are fiecare, cine
-        conduce asocierea, cum se iau deciziile, când se plătește și ce se întâmplă
-        la întârzieri.</p>
-        <p>Dacă o familie vrea sau trebuie să iasă, pleacă și se găsește un
-        înlocuitor aprobat de grup. Cine pleacă își recuperează banii de la
-        înlocuitor, nu de la grup, la un preț calculat după o formulă stabilită de
-        la început.</p>
-        <p><a href="/a/cum-se-asociaza-un-grup-de-constructie.html" target="_blank" rel="noopener">Citește articolul întreg despre asociere →</a></p>`
-};
+// Casete cu text PROPRIU în locul celui din ghid (c5, rezumatul articolului
+// despre asociere): `TEXT_PROPRIU_CASETE` din `js/pasi-din-ghid.js`, comun cu
+// Spațiul tău din homepage. Din 14 decembrie stă acolo, nu aici, ca să nu
+// existe două copii ale aceluiași rezumat.
+const TEXT_DOAR_IN_GRUP = TEXT_PROPRIU_CASETE;
 
 function renderCasetePasi() {
     // Numărul din cerc e poziția casetei PE PAGINA ASTA, nu în ghid (decizia

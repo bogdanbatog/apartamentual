@@ -4094,39 +4094,39 @@
                '<a href="#cum-incepi" data-dest="cum-incepi">Vezi cum funcționează →</a></p>';
     }
 
-    // Fraza de stare. Fără pasul la care a ajuns grupul: se schimbă rar, iar
-    // din 22 august nu se mai măsoară nicăieri.
-    function rezumat(date){
-      var bucati = [];
+    // ── CE ARE DEJA: TERENURILE ȘI GRUPURILE LUI ──
+    // Până pe 14 decembrie aici stătea o frază („Ai un teren salvat și ești
+    // în Grup X."), care nu ducea nicăieri. Acum sunt două rânduri cu aceeași
+    // formă ca pașii de intrare, iar fiecare duce la cardul lui de mai jos
+    // (decizia lui Lucian, 14 decembrie 2026). Ce lipsește încă (teren sau
+    // grup) rămâne pas de făcut, pe locul lui.
+    function randTerenuriTale(date){
       var n = date.terenuri.length;
-      if(n === 1) bucati.push('Ai <b>un teren</b> salvat');
-      else if(n > 1) bucati.push('Ai <b>' + n + ' terenuri</b> salvate');
+      return rand(
+        link('#terenurile-tale', 'Terenurile tale', 'cuprins-terenurile-tale') +
+        hint(n === 1 ? 'Ai un teren salvat.' : 'Ai ' + n + ' terenuri salvate.'));
+    }
 
-      // ⚠️ Numele grupului e LINK, nu doar îngroșat (decizia lui Lucian,
-      // 30 august). Arăta ca un link fără să fie, iar drumul până la grup
-      // trecea prin cardul de mai jos: patru rânduri de derulat pentru ceva ce
-      // se vede deja în prima frază. Cardul nu devine de prisos, fiindcă
-      // spune ALTCEVA: cererile de aprobat și ce s-a schimbat de la ultima
-      // vizită. Fraza dă poarta, cardul dă motivul.
-      // La mai multe grupuri rămâne fără link: n-ar avea unde să ducă.
+    // ⚠️ Numele grupului rămâne LINK spre pagina grupului (decizia lui
+    // Lucian, 30 august): rândul duce la card, numele duce direct în grup.
+    // La mai multe grupuri rămâne fără link: n-ar avea unde să ducă.
+    function randGrupurileTale(date){
       var g = date.grupuri;
-      if(g.length === 1){
-        bucati.push('ești în <b><a class="bs-grup" href="/grup-details.html?id=' +
-                    encodeURIComponent(g[0].id) + '" data-dest="grup-din-rezumat">' +
-                    esc(g[0].nume) + '</a></b>');
-      }
-      else if(g.length > 1) bucati.push('ești în <b>' + g.length + ' grupuri</b>');
-
-      if(bucati.length === 0) return '';
-      // „Ai 6 terenuri salvate și ești în Grup Bucureștii Noi."
-      // Litera mare se pune la final: cine n-are niciun teren începe fraza
-      // cu „ești în…", iar propoziția ar porni cu literă mică.
-      var fraza = bucati.join(' și ');
-      return '<p class="bs-rezumat">' + fraza.charAt(0).toUpperCase() + fraza.slice(1) + '.</p>';
+      var detaliu = (g.length === 1)
+        ? 'Ești în <a class="bs-grup" href="/grup-details.html?id=' +
+            encodeURIComponent(g[0].id) + '" data-dest="grup-din-rezumat">' +
+            esc(g[0].nume) + '</a>.'
+        : 'Ești în ' + g.length + ' grupuri.';
+      return rand(
+        link('#grupurile-tale', 'Grupurile tale', 'cuprins-grupurile-tale') +
+        '<span class="bs-hint">' + detaliu + '</span>');
     }
 
     // Cuprinsul: doar categoriile chiar randate mai jos, în ordinea lor.
+    // Fără „Terenurile tale" și „Grupurile tale": au rândurile lor deasupra.
+    var IN_RANDURI = { 'terenurile-tale': 1, 'grupurile-tale': 1 };
     function cuprins(categorii){
+      categorii = categorii.filter(function(c){ return !IN_RANDURI[c.id]; });
       if(!categorii.length) return '';
       return '<p class="bs-cuprins">' + categorii.map(function(c){
         return '<a href="#' + c.id + '" data-dest="cuprins-' + c.id + '">' +
@@ -4146,13 +4146,11 @@
                  cuprins(categorii) + subsol(st));
         return;
       }
-      var lipsa = '';
-      if(!st.teren) lipsa = pasTeren();
-      else if(!st.grup) lipsa = pasGrup(date);
-
       afiseaza(
-        rezumat(date) +
-        (lipsa ? '<ul class="bs-list" style="margin-top:16px">' + lipsa + '</ul>' : '') +
+        '<ul class="bs-list">' +
+          (st.teren ? randTerenuriTale(date) : pasTeren()) +
+          (st.grup  ? randGrupurileTale(date) : pasGrup(date)) +
+        '</ul>' +
         cuprins(categorii) +
         subsol(st)
       );
@@ -4912,6 +4910,13 @@
       corp.dataset.gata = '1';
 
       var cheie = el.dataset.cheie;
+      // c1 (doar WhatsApp) și c5 (rezumatul articolului despre asociere) au
+      // text propriu, comun cu pagina grupului: `TEXT_PROPRIU_CASETE` din
+      // `js/pasi-din-ghid.js`. Nu mai e nevoie să se citească ghidul.
+      if(TEXT_PROPRIU_CASETE[cheie]){
+        corp.innerHTML = TEXT_PROPRIU_CASETE[cheie];
+        return;
+      }
       incarcaPasiDinGhid({ prefixAncora: 'pas-' }).then(function(sectiuni){
         var caseta = PASI_CASETE.filter(function(c){ return c.key === cheie; })[0];
         corp.innerHTML = sectiuni[corp.dataset.ghid] || textLipsaDinGhid(caseta);
