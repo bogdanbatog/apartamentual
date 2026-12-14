@@ -589,19 +589,24 @@ async function displayTerenDetails(teren, userProfile) {
     }
 
     // Basic details
-    document.getElementById('teren-suprafata').textContent = teren.suprafata ? `${teren.suprafata} mp` : 'N/A';
-    document.getElementById('teren-zona').textContent = teren.zona || 'N/A';
-    
+    // Câmp gol = „Necompletat încă", nu „N/A" (decizia lui Lucian, 14 dec.).
+    // Terenurile puse direct într-un grup (adăugarea rapidă din pagina
+    // grupului) au doar titlu și link, iar „N/A" pe trei rânduri arăta a
+    // pagină stricată, nu a teren care urmează să fie completat.
+    const NECOMPLETAT = 'Necompletat încă';
+    document.getElementById('teren-suprafata').textContent = teren.suprafata ? `${teren.suprafata} mp` : NECOMPLETAT;
+    document.getElementById('teren-zona').textContent = teren.zona || NECOMPLETAT;
+
     // Preț total
     const pretTotalEl = document.getElementById('teren-pret-total');
     if (teren.pret_total) {
         pretTotalEl.textContent = `${Number(teren.pret_total).toLocaleString('ro-RO')} €`;
     } else {
-        pretTotalEl.textContent = 'N/A';
+        pretTotalEl.textContent = NECOMPLETAT;
     }
-    
+
     // Preț pe mp
-    document.getElementById('teren-pret').textContent = teren.pret_pe_mp ? `${teren.pret_pe_mp} €/mp` : 'N/A';
+    document.getElementById('teren-pret').textContent = teren.pret_pe_mp ? `${teren.pret_pe_mp} €/mp` : NECOMPLETAT;
     
     // Apartamente estimate: rândul apare DOAR dacă terenul are deja o analiză.
     // Înainte, când lipsea, în locul cifrei stătea un buton mic și negru „Cere o

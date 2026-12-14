@@ -644,6 +644,78 @@
         .tv-vot-lista li { padding: 0.2rem 0; color: #1a1a1a; line-height: 1.4; }
         .tv-vot-text { color: #4a4a4a; }
 
+        /* ── ADĂUGARE RAPIDĂ DE TEREN (pasul 4 din planul din 13 dec.) ──
+           Formularul pliat de deasupra terenurilor și zona de documente de pe
+           fiecare card. Le văd doar membrii și fondatorul: superadminul nu e
+           membru, iar baza i-ar refuza legătura teren ↔ grup. */
+        .tr-cutie { margin-bottom: 1rem; }
+        .tr-form {
+            margin-top: 0.75rem;
+            padding: 1rem;
+            border: 1px solid #e2ddd2;
+            border-radius: 10px;
+            background: #faf8f4;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            font-size: 0.875rem;
+        }
+        .tr-form[hidden] { display: none; }
+        .tr-intro { margin: 0 0 0.5rem; color: #4a4a4a; line-height: 1.5; }
+        .tr-form .tr-eticheta { font-weight: 600; color: #1a1a1a; margin-top: 0.5rem; }
+        .tr-optional { font-weight: 400; color: #8a8a8a; }
+        .tr-form .mt-camp { font-size: 0.9rem; padding: 0.45rem 0.6rem; width: 100%; box-sizing: border-box; }
+        .tr-zona, .tv-docs-zona {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            border: 1.5px dashed #cfc6b4;
+            border-radius: 8px;
+            background: #fff;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .tr-zona { padding: 0.9rem 1rem; }
+        .tr-zona i, .tv-docs-zona i { color: #C4553B; }
+        .tr-zona small { display: block; color: #8a8a8a; margin-top: 0.2rem; }
+        .tr-zona:hover, .tr-zona.peste,
+        .tv-docs-zona:hover, .tv-docs-zona.peste { background: #fbeee9; border-color: #C4553B; }
+        .tr-zona:focus-visible, .tv-docs-zona:focus-visible { outline: 2px solid #C4553B; outline-offset: 2px; }
+        .tr-alese { list-style: none; margin: 0.3rem 0 0; padding: 0; }
+        .tr-alese li { display: flex; align-items: center; gap: 0.5rem; padding: 0.2rem 0; }
+        .tr-alese li.rau { color: #b42318; }
+        .tr-alese button {
+            border: none; background: none; color: #8a8a8a; cursor: pointer;
+            font: inherit; padding: 0 0.3rem; margin-left: auto;
+        }
+        .tr-butoane { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.75rem; }
+        .tr-mesaj { margin: 0.3rem 0 0; color: #4a4a4a; }
+        .tr-mesaj.rau { color: #b42318; }
+
+        .tv-docs {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            padding: 0.6rem 0.9rem;
+            border-top: 1px solid #f0ece3;
+            font-size: 0.875rem;
+        }
+        .tv-docs-zona { padding: 0.4rem 0.75rem; flex: 1; min-width: 220px; }
+        .tv-docs-zona small { color: #8a8a8a; }
+        .tv-docs-nr { color: #4a4a4a; }
+
+        .tv-nepublicat {
+            display: inline-block;
+            margin-top: 0.25rem;
+            padding: 0.1rem 0.5rem;
+            border-radius: 999px;
+            background: #fff4d6;
+            color: #7a5b00;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
         .teren-comment {
             display: flex;
             gap: 10px;
@@ -1620,6 +1692,46 @@
                 <!-- Fără numele grupului aici: scrie cu litere mari în capul
                      paginii, iar capitolul se numește deja „Terenurile". -->
                 <h3><i class="fas fa-map-location-dot"></i> Terenurile salvate de grup</h3>
+
+                <!-- ADĂUGARE RAPIDĂ (pasul 4 din planul din 13 dec.). În locul
+                     formularului lung din terenuri-propune: titlu, link, poze și
+                     documente. Pozele și documentele merg TOATE în dosarul
+                     privat al terenului (`teren_atasamente` + bucketul
+                     `teren-documente`), nu în pozele publice: decizia lui
+                     Lucian, 14 dec. Aprinsă din JS doar pentru membri. -->
+                <div id="terenRapid" class="tr-cutie" hidden>
+                    <button type="button" class="btn-action btn-secondary" id="trDeschide" onclick="deschideTerenRapid()">
+                        <i class="fas fa-plus"></i> Pune un teren găsit de voi
+                    </button>
+                    <form id="trForm" class="tr-form" hidden onsubmit="return salveazaTerenRapid(event)" novalidate>
+                        <p class="tr-intro">Un teren găsit într-un anunț, de la un vecin sau de la un agent. Apare imediat aici, cu 👍 de la tine. În lista publică de terenuri intră după ce îl verificăm noi.</p>
+
+                        <label class="tr-eticheta" for="trTitlu">Titlu scurt</label>
+                        <input id="trTitlu" class="mt-camp" maxlength="120" placeholder="de exemplu: Str. Radovici, 450 mp" autocomplete="off">
+
+                        <label class="tr-eticheta" for="trLink">Linkul anunțului <span class="tr-optional">(dacă există)</span></label>
+                        <input id="trLink" type="url" class="mt-camp" placeholder="https://…" autocomplete="off">
+
+                        <span class="tr-eticheta">Poze și documente <span class="tr-optional">(opțional)</span></span>
+                        <label class="tr-zona" id="trZona" tabindex="0">
+                            <input type="file" id="trFisiere" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx">
+                            <i class="fas fa-cloud-arrow-up"></i>
+                            <span>Trage aici pozele de la vizită, certificatul de urbanism, extrasul de carte funciară, sau <u>alege fișierele</u>.
+                                <small>PDF, JPG, PNG, Word sau Excel, până la 25 MB fiecare. Le văd doar membrii grupului.</small></span>
+                        </label>
+                        <ul class="tr-alese" id="trAlese"></ul>
+
+                        <label class="tr-eticheta" for="trDrive">Sau un link de Drive cu documentele <span class="tr-optional">(opțional)</span></label>
+                        <input id="trDrive" type="url" class="mt-camp" placeholder="https://drive.google.com/…" autocomplete="off">
+
+                        <div class="tr-butoane">
+                            <button type="submit" class="btn-action btn-primary" id="trSalveaza">Adaugă terenul în grup</button>
+                            <button type="button" class="btn-action btn-secondary" onclick="inchideTerenRapid()">Renunță</button>
+                        </div>
+                        <p class="tr-mesaj" id="trMesaj" role="status"></p>
+                    </form>
+                </div>
+
                 <!-- ⚠️ Fără `max-height` și fără scroll interior. Erau 400 de
                      pixeli cu bară de derulare proprie, dinainte ca terenurile
                      să aibă în ele comentarii și pași: cu casetele deschise,
@@ -1850,6 +1962,9 @@ let vedePreferinte = false;
 let voturiTeren = {};
 // Numele membrilor activi, pe `user_id`, pentru lista „cine a votat ce".
 let numeMembri = {};
+// Câte documente are fiecare teren în dosarul privat al grupului
+// (`teren_atasamente`), pe `teren_id`. Doar pentru membri.
+let docsTeren = {};
 
 // ── REÎNCĂRCARE SIGURĂ A PAGINII ──
 // Aproape fiecare acțiune de pe pagină (aprobare, respingere, plecare, vot)
@@ -2090,9 +2205,19 @@ async function loadGroupDetails() {
                 // „Cere o analiză" sau rezultatul ei.
                 const { data: terenuriData } = await sb
                     .from('terenuri')
-                    .select('id, titlu, zona, image_url, suprafata, nr_apartamente_min, nr_apartamente_max')
+                    .select('id, titlu, zona, image_url, suprafata, nr_apartamente_min, nr_apartamente_max, status')
                     .in('id', terenIds);
-                
+
+                // Un teren pus direct în grup (adăugarea rapidă) e `pending`
+                // până îl aprobă un admin. Membrii, fondatorul și superadminii
+                // îl văd, cu eticheta „Încă nepublicat"; ceilalți logați văd
+                // doar terenurile aprobate, ca în lista publică. Pe teren,
+                // politica „Authenticated users can view all non-deleted" ar
+                // da oricui și terenul pending: filtrul de aici e pentru pagină,
+                // nu o barieră (vezi „Datorie notată" în NOTES, 14 dec.).
+                const vedNepublicate = isMember || isSuperAdmin;
+                const terenuriVizibile = (terenuriData || []).filter(t => vedNepublicate || t.status === 'approved');
+
                 // O analiză importată pentru grup (Împărțirea apartamentelor)
                 // NU scrie cifrele pe teren: stă în `analiza_teren`, pe perechea
                 // (grup, teren). Fără citirea asta, un teren cu împărțire gata
@@ -2105,7 +2230,7 @@ async function loadGroupDetails() {
                     .eq('grup_id', groupId);
                 const cuImpartire = new Set((analizeGrup || []).map(a => a.teren_id));
 
-                terenuri = (terenuriData || []).map(t => ({ teren: t, areImpartire: cuImpartire.has(t.id) }));
+                terenuri = terenuriVizibile.map(t => ({ teren: t, areImpartire: cuImpartire.has(t.id) }));
             }
         }
 
@@ -2129,6 +2254,20 @@ async function loadGroupDetails() {
                 if (!numeMembri[v.user_id]) return;
                 (voturiTeren[v.teren_id] = voturiTeren[v.teren_id] || []).push(v);
             });
+        }
+
+        // ── CÂTE DOCUMENTE ARE FIECARE TEREN (dosarul privat) ──
+        // Doar pentru membri și fondator: ei văd și urcă (`ta_select_membri`).
+        // Superadminul nu e în politică, ar primi zero și ar crede că dosarul
+        // e gol, deci nici nu cerem.
+        docsTeren = {};
+        if (isMember && terenuri.length > 0) {
+            const { data: docsData, error: docsError } = await sb
+                .from('teren_atasamente')
+                .select('teren_id')
+                .eq('grup_id', groupId);
+            if (docsError) console.warn('documentele terenurilor:', docsError);
+            (docsData || []).forEach(d => { docsTeren[d.teren_id] = (docsTeren[d.teren_id] || 0) + 1; });
         }
 
         // Render everything
@@ -2322,6 +2461,13 @@ async function renderGroupDetails(group, members, terenuri, groupZones, groupTag
     // Terenurile grupului, vizibile oricui e logat
     if (currentUser) {
         renderTerenuri(terenuri);
+    }
+
+    // Adăugarea rapidă de teren: doar membrii și fondatorul (`isMember` îl
+    // cuprinde și pe fondator). Superadminul nu, baza i-ar refuza legătura.
+    if (isMember) {
+        document.getElementById('terenRapid').hidden = false;
+        pregatesteTerenRapid();
     }
     
     // Admin section
@@ -2777,11 +2923,14 @@ function renderTerenuri(terenuri) {
                     <div class="teren-header-text">
                         <h4><a href="teren-details.html?id=${teren.id}">${escapeHtml(teren.titlu)}</a></h4>
                         <p><i class="fas fa-map-marker-alt"></i> ${fapte.join(' · ') || 'Zonă nespecificată'}</p>
+                        ${teren.status && teren.status !== 'approved' ? '<span class="tv-nepublicat">Încă nepublicat în lista de terenuri</span>' : ''}
                     </div>
                     ${blocAnaliza}
                 </div>
 
                 ${vedePreferinte ? '<div class="tv-voturi" id="voturi-' + teren.id + '">' + htmlVoturi(teren.id) + '</div>' : ''}
+
+                ${isMember ? '<div class="tv-docs" id="docs-' + teren.id + '">' + htmlDocsCard(teren.id) + '</div>' : ''}
 
                 <!-- ⚠️ CASETA DE COMENTARII A IEȘIT DE AICI PE 30 AUGUST 2026.
                      Discuțiile despre un teren s-au mutat în jurnalul din
@@ -2813,6 +2962,9 @@ function renderTerenuri(terenuri) {
             </div>
         `;
     }).join('');
+
+    // Zona „Adaugă documente" de pe fiecare card (doar membrii o au în pagină).
+    grid.querySelectorAll('.tv-docs').forEach(el => legaZonaDocsCard(el));
 
     /* ⚠️ Aici se citeau bifele și comentariile fiecărui teren. Amândouă s-au
        mutat pe 30 august 2026 în „Împărțirea apartamentelor": comentariile ca
@@ -2925,6 +3077,304 @@ async function salveazaFrazaVot(terenId, el) {
         showToast('Nu am putut salva. Încearcă din nou.', 'error');
         el.disabled = false;
     }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ADĂUGARE RAPIDĂ DE TEREN ȘI DOSARUL TERENULUI (pasul 4 din planul din 13 dec.)
+//
+// De ce: Robert („Blocul potrivit"): e greoi să pui un teren pe platformă
+// (formular lung, aprobare), așa că grupurile își trimit terenurile pe
+// WhatsApp. Aici: titlu + link + poze/documente, iar terenul apare imediat în
+// grup. În lista publică intră doar după aprobare (`status = 'pending'`, ca la
+// formularul mare).
+//
+// ORDINEA LA SALVARE contează, fiecare pas se sprijină pe cel dinainte:
+//   1. `terenuri` (pending)           → fără el nu există nimic de legat
+//   2. `terenuri_likes_grupuri`       → politica cere membru activ al grupului
+//   3. `grup_teren_voturi` (+1)       → politica cere terenul legat de grup (2)
+//   4. fișiere + link Drive           → în `teren_atasamente` + `teren-documente`
+// Pașii 3 și 4 nu opresc nimic dacă pică: terenul e deja în grup.
+//
+// ⚠️ NU se scriu poze în `terrain-images` (bucketul public) și NU se pune
+//    `image_url`: decizia lui Lucian, 14 dec. Cardul rămâne cu imaginea
+//    generică până la aprobare, când adminul alege poza publică.
+// ⚠️ Adminii află de teren din triggerul `notify_teren_created` (la inserare).
+//    Nu chemăm și `notifyAdmins('terrain_proposed')`, cum face formularul mare:
+//    ar pleca două emailuri pentru același teren.
+// ═══════════════════════════════════════════════════════════════════════════
+
+// Aceleași tipuri ca bucketul `teren-documente` (`3-atasamente-teren.sql`,
+// `allowed_mime_types`). Extensia e plasa de siguranță: unele browsere trimit
+// `type` gol la .docx / .xlsx, iar bucketul ar refuza fișierul.
+const DOSAR_MAX_BYTES = 25 * 1024 * 1024;
+const DOSAR_TIPURI = {
+    pdf: 'application/pdf',
+    jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
+    doc: 'application/msword',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xls: 'application/vnd.ms-excel',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+};
+const DOSAR_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx';
+
+function tipFisierDosar(f) {
+    const ext = (f.name.split('.').pop() || '').toLowerCase();
+    if (DOSAR_TIPURI[ext]) return DOSAR_TIPURI[ext];
+    const permise = Object.values(DOSAR_TIPURI);
+    return permise.includes(f.type) ? f.type : null;
+}
+
+// Ce e în neregulă cu un fișier, în cuvinte, sau null dacă poate urca.
+function problemaFisierDosar(f) {
+    if (f.size > DOSAR_MAX_BYTES) return 'are peste 25 MB; pune-l în Drive și adaugă linkul';
+    if (!tipFisierDosar(f)) {
+        if (/\.(heic|heif)$/i.test(f.name) || /heic|heif/i.test(f.type)) {
+            return 'e o poză de iPhone (HEIC); trimite-o ca JPG';
+        }
+        return 'tipul ăsta de fișier nu e acceptat';
+    }
+    return null;
+}
+
+// Urcă fișierele în dosarul privat al terenului, unul câte unul.
+// Întoarce câte au intrat și ce n-a intrat (cu motivul).
+async function urcaInDosarTeren(terenId, fisiere) {
+    let reusite = 0;
+    const esuate = [];
+    for (let i = 0; i < fisiere.length; i++) {
+        const f = fisiere[i];
+        const problema = problemaFisierDosar(f);
+        if (problema) { esuate.push(f.name + ' (' + problema + ')'); continue; }
+        // Calea începe cu `grup_id`: politica din storage compară primul folder
+        // cu grupul. Numele se curăță de diacritice și semne, ca în
+        // `organizare-apartamente.js`.
+        const numeCurat = f.name.normalize('NFD').replace(/[̀-ͯ]/g, '')
+                            .replace(/[^a-zA-Z0-9._-]/g, '_');
+        const cale = groupId + '/' + terenId + '/' + Date.now() + '_' + i + '_' + numeCurat;
+        const tip = tipFisierDosar(f);
+        try {
+            const { error: errUp } = await sb.storage.from('teren-documente')
+                .upload(cale, f, { contentType: tip });
+            if (errUp) throw errUp;
+            const { error } = await sb.from('teren_atasamente').insert({
+                grup_id: groupId, teren_id: terenId, fel: 'fisier',
+                titlu: f.name.replace(/\.[^.]+$/, '') || f.name,
+                categorie: tip.startsWith('image/') ? 'poze' : null,
+                storage_path: cale, nume_fisier: f.name, marime_bytes: f.size,
+                tip_mime: tip, adaugat_de: currentUser.id
+            });
+            if (error) {
+                // Rândul n-a intrat: fișierul ar rămâne pe disc fără să știe
+                // nimeni de el. Îl scoatem.
+                await sb.storage.from('teren-documente').remove([cale]);
+                throw error;
+            }
+            reusite++;
+        } catch (e) {
+            console.warn('dosarul terenului, fișier:', f.name, e);
+            esuate.push(f.name);
+        }
+    }
+    docsTeren[terenId] = (docsTeren[terenId] || 0) + reusite;
+    return { reusite, esuate };
+}
+
+// Trage-și-lasă + clic + tastatură, pe o zonă `<label>` cu un
+// `<input type="file">` ascuns înăuntru.
+function legaZonaFisiere(zona, laFisiere) {
+    const input = zona.querySelector('input[type="file"]');
+    if (!input) return;
+    input.addEventListener('change', () => {
+        const alese = Array.from(input.files || []);
+        input.value = '';
+        if (alese.length) laFisiere(alese);
+    });
+    zona.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); }
+    });
+    ['dragenter', 'dragover'].forEach(t => zona.addEventListener(t, e => {
+        e.preventDefault(); zona.classList.add('peste');
+    }));
+    ['dragleave', 'drop'].forEach(t => zona.addEventListener(t, e => {
+        e.preventDefault(); zona.classList.remove('peste');
+    }));
+    zona.addEventListener('drop', e => {
+        const alese = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+        if (alese.length) laFisiere(alese);
+    });
+}
+
+function numarDocumente(n) {
+    if (!n) return '';
+    return n === 1 ? 'Un document în dosarul terenului' : n + ' documente în dosarul terenului';
+}
+
+// ── ZONA DE DOCUMENTE DE PE CARDUL UNUI TEREN ──
+// Ca să poată adăuga oricine din grup, oricând după: certificatul de urbanism
+// vine de obicei la două săptămâni după ce s-a pus terenul.
+function htmlDocsCard(terenId) {
+    return `<label class="tv-docs-zona" tabindex="0" data-teren="${terenId}">
+                <input type="file" multiple hidden accept="${DOSAR_ACCEPT}">
+                <i class="fas fa-paperclip"></i>
+                <span>Adaugă poze sau documente <small>(trage aici sau apasă)</small></span>
+            </label>
+            <span class="tv-docs-nr">${numarDocumente(docsTeren[terenId])}</span>`;
+}
+
+function legaZonaDocsCard(el) {
+    const zona = el.querySelector('.tv-docs-zona');
+    if (!zona) return;
+    const terenId = zona.dataset.teren;
+    legaZonaFisiere(zona, async (fisiere) => {
+        if (!isMember || !currentUser) return;
+        const text = zona.querySelector('span');
+        zona.style.pointerEvents = 'none';
+        text.textContent = fisiere.length === 1 ? 'Se urcă fișierul…' : 'Se urcă ' + fisiere.length + ' fișiere…';
+        const { reusite, esuate } = await urcaInDosarTeren(terenId, fisiere);
+        el.innerHTML = htmlDocsCard(terenId);
+        legaZonaDocsCard(el);
+        if (reusite) showToast(reusite === 1 ? 'Documentul e în dosarul terenului.' : reusite + ' documente au intrat în dosarul terenului.', 'success');
+        if (esuate.length) showToast('N-au intrat: ' + esuate.join(', '), 'error');
+    });
+}
+
+// ── FORMULARUL DE ADĂUGARE RAPIDĂ ──
+let trFisiereAlese = [];
+
+function deschideTerenRapid() {
+    document.getElementById('trForm').hidden = false;
+    document.getElementById('trDeschide').hidden = true;
+    document.getElementById('trTitlu').focus();
+}
+
+function inchideTerenRapid() {
+    const form = document.getElementById('trForm');
+    form.reset();
+    form.hidden = true;
+    document.getElementById('trDeschide').hidden = false;
+    trFisiereAlese = [];
+    randeazaFisiereAlese();
+    trSpune('');
+}
+
+function trSpune(text, rau) {
+    const el = document.getElementById('trMesaj');
+    el.textContent = text || '';
+    el.className = 'tr-mesaj' + (rau ? ' rau' : '');
+}
+
+function randeazaFisiereAlese() {
+    const ul = document.getElementById('trAlese');
+    ul.innerHTML = trFisiereAlese.map((f, i) => {
+        const problema = problemaFisierDosar(f);
+        return '<li' + (problema ? ' class="rau"' : '') + '>' +
+               '<i class="fas fa-' + (problema ? 'triangle-exclamation' : 'file') + '"></i> ' +
+               escapeHtml(f.name) + (problema ? ': ' + escapeHtml(problema) : '') +
+               '<button type="button" onclick="scoateFisierAles(' + i + ')" aria-label="Scoate ' + escapeHtml(f.name) + '">✕</button></li>';
+    }).join('');
+}
+
+function scoateFisierAles(i) {
+    trFisiereAlese.splice(i, 1);
+    randeazaFisiereAlese();
+}
+
+let terenRapidPregatit = false;
+function pregatesteTerenRapid() {
+    if (terenRapidPregatit) return;
+    terenRapidPregatit = true;
+    legaZonaFisiere(document.getElementById('trZona'), (fisiere) => {
+        trFisiereAlese = trFisiereAlese.concat(fisiere);
+        randeazaFisiereAlese();
+    });
+}
+
+function linkBun(s) { return /^https?:\/\/\S+$/i.test(s); }
+
+async function salveazaTerenRapid(ev) {
+    ev.preventDefault();
+    if (!isMember || !currentUser || !currentGroup) return false;
+
+    const titlu = document.getElementById('trTitlu').value.trim();
+    const link = document.getElementById('trLink').value.trim();
+    const drive = document.getElementById('trDrive').value.trim();
+    if (!titlu) { trSpune('Scrie un titlu scurt, ca să știe ceilalți despre ce teren e vorba.', true); return false; }
+    if (link && !linkBun(link)) { trSpune('Linkul anunțului trebuie să înceapă cu http:// sau https://', true); return false; }
+    if (drive && !linkBun(drive)) { trSpune('Linkul de Drive trebuie să înceapă cu http:// sau https://', true); return false; }
+    if (trFisiereAlese.some(f => problemaFisierDosar(f))) {
+        trSpune('Unele fișiere nu pot urca (marcate cu roșu). Scoate-le din listă și încearcă din nou.', true);
+        return false;
+    }
+
+    const buton = document.getElementById('trSalveaza');
+    buton.disabled = true;
+    beginOp();
+    try {
+        // 1. Terenul. `status` se trimite explicit: implicitul din bază e
+        //    'active', pe care CHECK-ul îl refuză (diagnosticul din 14 dec.).
+        trSpune('Se salvează terenul…');
+        const { data: teren, error: errTeren } = await sb.from('terenuri').insert({
+            titlu: titlu,
+            link_sursa: link || null,
+            created_by_user_id: currentUser.id,
+            status: 'pending',
+            analiza_generala_status: 'pending',
+            analiza_specifica_status: 'pending'
+        }).select('id, titlu, zona, image_url, suprafata, nr_apartamente_min, nr_apartamente_max, status').single();
+        if (errTeren) throw errTeren;
+
+        // 2. Legătura cu grupul.
+        const { error: errLeg } = await sb.from('terenuri_likes_grupuri').insert({
+            teren_id: teren.id, grup_id: currentGroup.id, added_by: currentUser.id
+        });
+        if (errLeg) {
+            console.warn('teren rapid, legătura cu grupul:', errLeg);
+            const el = document.getElementById('trMesaj');
+            el.className = 'tr-mesaj rau';
+            el.innerHTML = 'Terenul s-a salvat, dar nu a intrat în grup. Deschide-l și adaugă-l de acolo: ' +
+                '<a href="teren-details.html?id=' + encodeURIComponent(teren.id) + '">' + escapeHtml(titlu) + '</a>';
+            return false;
+        }
+
+        // 3. 👍 de la cine l-a pus. Dacă pică, terenul e oricum în grup.
+        const { error: errVot } = await sb.from('grup_teren_voturi').insert({
+            grup_id: currentGroup.id, teren_id: teren.id, user_id: currentUser.id, vot: 1
+        });
+        if (errVot) console.warn('teren rapid, votul automat:', errVot);
+        voturiTeren[teren.id] = errVot ? [] : [{ user_id: currentUser.id, vot: 1, comentariu: null }];
+
+        // 4. Dosarul: fișierele, apoi linkul de Drive.
+        let esuate = [];
+        if (trFisiereAlese.length) {
+            trSpune(trFisiereAlese.length === 1 ? 'Se urcă fișierul…' : 'Se urcă ' + trFisiereAlese.length + ' fișiere…');
+            esuate = (await urcaInDosarTeren(teren.id, trFisiereAlese)).esuate;
+        }
+        if (drive) {
+            const { error: errDrive } = await sb.from('teren_atasamente').insert({
+                grup_id: currentGroup.id, teren_id: teren.id, fel: 'link',
+                titlu: 'Documentele terenului (Drive)', url: drive, adaugat_de: currentUser.id
+            });
+            if (errDrive) { console.warn('teren rapid, linkul de Drive:', errDrive); esuate.push('linkul de Drive'); }
+            else docsTeren[teren.id] = (docsTeren[teren.id] || 0) + 1;
+        }
+
+        // Terenul nou, primul în listă, fără reîncărcarea paginii.
+        currentTerenuri = [{ teren: teren, areImpartire: false }].concat(currentTerenuri);
+        renderTerenuri(currentTerenuri);
+        inchideTerenRapid();
+        if (esuate.length) {
+            showToast('Terenul e în grup, dar n-au intrat: ' + esuate.join(', ') + '. Le poți adăuga din cardul terenului.', 'error');
+        } else {
+            showToast('Terenul e în grup.', 'success');
+        }
+    } catch (e) {
+        console.warn('teren rapid:', e);
+        trSpune('Nu am putut salva terenul. Încearcă din nou.', true);
+    } finally {
+        buton.disabled = false;
+        endOp();
+    }
+    return false;
 }
 
 // Casetele pliate din cardul unui teren (pașii de verificare)
