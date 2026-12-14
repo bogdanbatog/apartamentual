@@ -20,7 +20,10 @@
    exact trei tabele, niciuna cu vreun cost în ea:
      · `apartament_suprafata`   cât are fiecare apartament, hotărât de grup
      · `apartament_interes`     cine s-a înscris pe ce
-     · `grup_membru_preferinte` ce își dorește fiecare
+     · `grup_membru_preferinte` ce își dorește fiecare (⚠️ din 14 dec. 2026 NU
+       mai scrie: secțiunea „Ce își dorește fiecare” a fost scoasă, la cererea
+       lui Lucian. Preferințele se văd și se editează în tabelul de membri din
+       `grup-details.html`; după analiză, fiecare își alege apartamentul aici.)
 
    ⚠️ JURNALUL cere cele două coloane adăugate de
    `db_schema/organizare-apartamente/4-jurnalul-terenului.sql` pe tabela
@@ -68,8 +71,6 @@ const FACTOR_SUBSOL_IMPLICIT = 0.70;
    Pragul stă pe scumpire, nu pe metri, fiindcă despre scumpire e fraza. */
 const PRAG_SCUMPIRE = 0.005;   // 0,5%
 
-const MEMBRI_VIZIBILI = (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) ? 3 : 8;
-
 /* ── STARE ──────────────────────────────────────────────────────────────── */
 let grupId = null, terenId = null;
 let eu = null;                 // user_id-ul celui logat
@@ -79,7 +80,6 @@ let membri = [];               // membrii activi, cu profil și preferințe
 let interese = {};             // apartament_id -> [user_id]
 let variantaActiva = null;
 let deschisMobil = null;       // apartamentul desfășurat pe telefon
-let membriToti = false;
 let altePagini = [];           // celelalte terenuri ale grupului cu analiză
 let alteAlegeri = {};          // user_id -> [titluri de terenuri]
 let suntAdmin = false;         // fondatorul: șterge notele, documentele și jurnalul oricui
@@ -525,8 +525,8 @@ function renderSchita(){
     '<div class="oa-schita-mesaj">' +
       '<p class="oa-schita-titlu">Aici va fi împărțirea pe apartamente</p>' +
       '<p>După analiza preliminară a terenului: variantele de împărțire, suprafețele și ' +
-      'costul fiecărui apartament. Până atunci, folosiți pagina ca să scrieți ce își dorește ' +
-      'fiecare.</p>' +
+      'costul fiecărui apartament. Apoi fiecare își alege ' +
+      'apartamentul: etajul și suprafața.</p>' +
       '<p class="oa-schita-cta"><a href="analize.html?teren_id=' + encodeURIComponent(terenId) + '">' +
       'Cere o analiză pentru terenul acesta →</a></p>' +
     '</div>';
@@ -959,72 +959,6 @@ function renderCosturi(){
       Math.round(v.factorSubsol * 100) + '% din prețul unui metru obișnuit)' : '') +
     ', deci scade dacă apartamentele scad. Fiecare apartament plătește cât la sută din suprafața ' +
     'utilă împărțită reprezintă.</p>';
-}
-
-function renderMembri(){
-  /* Eu sunt mereu primul: cardul meu are butonul „Modifică", iar dacă ar cădea
-     sub tăietură ar trebui să desfac lista ca să îmi completez preferințele. */
-  const ordonati = membri.slice().sort((a, b) => (a.id === eu ? -1 : b.id === eu ? 1 : 0));
-  const vizibili = membriToti ? ordonati : ordonati.slice(0, MEMBRI_VIZIBILI);
-  const ascunsi = ordonati.length - MEMBRI_VIZIBILI;
-
-  document.getElementById('membri').innerHTML = vizibili.map(function (m) {
-    const alese = [];
-    variante.forEach(v => v.locuinte.forEach(function (a) {
-      if (interesePe(a).indexOf(m.id) >= 0) {
-        alese.push(esc(v.nume) + ' · ' + esc(numeLocuinta(v, a)));
-      }
-    }));
-    const b_ = [];
-    /* „Aport propriu", nu „cash": coloana din bază se cheamă `buget_teren_cash`,
-       dar cuvântul pe care îl citește omul e cel din discuțiile lui cu banca. */
-    if (m.pref.cash)  b_.push('aport propriu <b>' + mii(m.pref.cash) + ' mii €</b>');
-    if (m.pref.total) b_.push('total <b>' + mii(m.pref.total) + ' mii €</b>');
-    const altele = alteAlegeri[m.id] || [];
-    const extra = [];
-    if (m.pref.parcare) extra.push(m.pref.parcare + (m.pref.parcare === 1 ? ' parcare' : ' parcări'));
-    if (m.pref.boxa) extra.push('boxă');
-
-    return '<div class="membru' + (m.id === eu ? ' eu' : '') + '">' +
-      '<div class="membru-cap"><b>' + esc(m.nume) + '</b>' +
-        (m.id === eu ? '<button class="btn-mic" onclick="deschidePreferinte()">Modifică</button>' : '') +
-      '</div>' +
-      '<div class="cere">' + fmt(mpDorit(m)) + ' mp · ' + camere(m) + ' camere ' +
-        '<span class="sursa">din profil</span></div>' +
-      '<div class="cere">' + (ETAJE[m.pref.etaj] || 'etaj nespecificat') +
-        (extra.length ? ' · ' + extra.join(' · ') : '') + '</div>' +
-      (b_.length ? '<div class="bani">' + b_.join(' · ') + '</div>'
-                 : '<div class="bani gol">buget necompletat</div>') +
-      (m.pref.note ? '<div class="nota">' + esc(m.pref.note) + '</div>' : '') +
-      '<div class="ales' + (altele.length ? '' : ' ales--doar-aici') + '">' +
-        '<span class="ales-aici">' + (alese.length ? 'Aici: <em>' + alese.join(', ') + '</em>'
-          : '<span class="gol">nicio alegere pe terenul acesta</span>') + '</span>' +
-        (altele.length ? '<span class="ales-altele">Și pe ' + altele.map(esc).join(', ') + '</span>' : '') +
-      '</div></div>';
-  }).join('');
-
-  const btn = document.getElementById('membriMai');
-  if (ascunsi > 0) {
-    btn.style.display = 'block';
-    btn.textContent = membriToti ? 'Arată mai puțini ↑'
-      : (ascunsi === 1 ? 'Încă un membru ↓' : 'Încă ' + ascunsi + ' membri ↓');
-  } else { btn.style.display = 'none'; }
-
-  const t = {
-    mp: membri.reduce((s, m) => s + (mpDorit(m) || 0), 0),
-    cam: membri.reduce((s, m) => s + (camere(m) || 0), 0),
-    parc: membri.reduce((s, m) => s + (m.pref.parcare || 0), 0),
-    boxe: membri.filter(m => m.pref.boxa).length,
-    cash: membri.reduce((s, m) => s + (m.pref.cash || 0), 0),
-    fara: membri.filter(m => !m.pref.cash).length
-  };
-  document.getElementById('totaluri').innerHTML =
-  '<table><tr><th>Ce cere grupul</th><th>Familii</th><th>mp utili</th><th>Camere</th>' +
-    '<th>Parcări</th><th>Boxe</th><th>Aport propriu pentru teren</th></tr>' +
-  '<tr class="total-rand"><td>Total</td><td>' + membri.length + '</td><td>' + fmt(t.mp) + '</td>' +
-    '<td>' + t.cam + '</td><td>' + t.parc + '</td><td>' + t.boxe + '</td>' +
-    '<td>' + fmt(t.cash) + ' €' + (t.fara ? ' <span style="font-weight:400;color:var(--gri)">(' +
-      t.fara + ' necompletate)</span>' : '') + '</td></tr></table>';
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -1682,101 +1616,6 @@ function legDocumente(){
   document.getElementById('docAdauga').onclick = adaugaDocument;
 }
 
-/* ── FORMULARUL DE PREFERINȚE ───────────────────────────────────────────── */
-window.deschidePreferinte = function (){
-  const m = membri.find(x => x.id === eu);
-  if (!m) return;
-  const f = document.getElementById('formPref');
-  const optEtaj = Object.keys(ETAJE).map(k =>
-    '<option value="' + k + '"' + (m.pref.etaj === k ? ' selected' : '') + '>' + ETAJE[k] + '</option>').join('');
-  const optParcare = [0,1,2].map(n =>
-    '<option value="' + n + '"' + (m.pref.parcare === n ? ' selected' : '') + '>' +
-    (n === 0 ? 'niciunul' : n === 1 ? 'un loc' : 'două locuri') + '</option>').join('');
-
-  f.innerHTML =
-    '<div class="pref-cap"><h3>Ce îmi doresc, în grupul acesta</h3>' +
-      '<button class="btn-mic" onclick="inchidePreferinte()">Închide</button></div>' +
-    '<div class="pref-corp">' +
-      '<div class="pref-din-profil">Din profilul tău: <b>' + (m.profil.camere || '?') + ' camere</b>, <b>' +
-        (m.profil.mp || '?') + ' mp utili</b>. Se folosesc pe toate terenurile și în toate grupurile. ' +
-        'Le schimbi din <a href="profile-edit-new.html">profil</a>.</div>' +
-
-      '<div class="pref-sectiune"><div class="pref-titlu">Apartamentul</div><div class="pref-rand doua">' +
-        '<label class="pref-camp"><span>Etaj</span><select id="pEtaj">' + optEtaj + '</select></label>' +
-      '</div></div>' +
-
-      '<div class="pref-sectiune"><div class="pref-titlu">Pe lângă apartament</div><div class="pref-rand doua">' +
-        '<label class="pref-camp"><span>Locuri de parcare</span><select id="pParcare">' + optParcare + '</select></label>' +
-        '<label class="pref-camp"><span>Boxă</span><select id="pBoxa">' +
-          '<option value="nu"' + (!m.pref.boxa ? ' selected' : '') + '>nu</option>' +
-          '<option value="da"' + (m.pref.boxa ? ' selected' : '') + '>da</option></select></label>' +
-      '</div></div>' +
-
-      '<div class="pref-sectiune"><div class="pref-titlu">Bugetul</div><div class="pref-rand doua">' +
-        '<label class="pref-camp"><span>Pentru teren, aport propriu</span><span class="camp-cu-unitate">' +
-          '<input type="number" id="pCash" min="0" step="1000" placeholder="necompletat" value="' +
-          (m.pref.cash != null ? m.pref.cash : '') + '"><span class="unitate">€</span></span>' +
-          '<small>Terenul se cumpără din aport propriu, înainte de orice credit.</small></label>' +
-        '<label class="pref-camp"><span>Total, cu credit cu tot</span><span class="camp-cu-unitate">' +
-          '<input type="number" id="pTotal" min="0" step="1000" placeholder="necompletat" value="' +
-          (m.pref.total != null ? m.pref.total : '') + '"><span class="unitate">€</span></span>' +
-          '<small>Cât poți duce în total pentru apartament.</small></label>' +
-      '</div></div>' +
-
-      '<div class="pref-sectiune"><div class="pref-titlu">Alte lucruri de știut</div>' +
-        '<label class="pref-camp"><input type="text" id="pNote" maxlength="200" value="' +
-        esc(m.pref.note || '').replace(/"/g, '&quot;') +
-        '" placeholder="ex. preferabil garaj subteran, dispus să stau la parter"></label></div>' +
-    '</div>' +
-    '<div class="pref-butoane">' +
-      '<button class="btn-sters" onclick="inchidePreferinte()">Renunță</button>' +
-      '<button class="btn-principal" onclick="salveazaPreferinte()">Salvează</button></div>';
-  f.style.display = 'block';
-  f.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-};
-
-window.inchidePreferinte = function (){ document.getElementById('formPref').style.display = 'none'; };
-
-window.salveazaPreferinte = async function (){
-  const m = membri.find(x => x.id === eu);
-  if (!m) return;
-  const nr = function (id) {
-    const v = document.getElementById(id).value.trim();
-    return v === '' ? null : Number(v);
-  };
-  const nou = {
-    etaj:    document.getElementById('pEtaj').value,
-    parcare: Number(document.getElementById('pParcare').value),
-    boxa:    document.getElementById('pBoxa').value === 'da',
-    cash:    nr('pCash'),
-    total:   nr('pTotal'),
-    note:    document.getElementById('pNote').value.trim()
-  };
-  const vechi = m.pref;
-  m.pref = nou;
-  inchidePreferinte();
-  render();
-  try {
-    const { error } = await sb.from('grup_membru_preferinte').upsert({
-      grup_id: grupId, user_id: eu,
-      /* `nr_camere` / `mpu_dorit` NU se mai trimit: camerele și suprafața
-         vin doar din profil (13 dec. 2026). Netrimise, rămân neatinse. */
-      etaj: nou.etaj,
-      locuri_parcare: nou.parcare, boxa: nou.boxa,
-      buget_teren_cash: nou.cash, buget_total: nou.total,
-      note: nou.note || null, updated_at: new Date().toISOString()
-    }, { onConflict: 'grup_id,user_id' });
-    if (error) throw error;
-  } catch (e) {
-    console.warn('nu s-au salvat preferințele:', e);
-    m.pref = vechi;
-    render();
-    alert('Nu am putut salva preferințele. Încearcă din nou.');
-  }
-};
-
-window.toggleMembri = function (){ membriToti = !membriToti; renderMembri(); };
-
 function render(){
   /* Exemplul are doar clădirea, simularea și tabelul: membrii, documentele,
      jurnalul și verificările nu există în pagina lui. */
@@ -1798,7 +1637,6 @@ function render(){
   renderVarianta();
   renderSimulare();
   if (areAnaliza) renderCosturi();
-  renderMembri();
   renderDocumente();
   renderJurnal();
   renderVerificari();
