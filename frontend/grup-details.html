@@ -715,6 +715,23 @@
             font-size: 0.75rem;
             font-weight: 500;
         }
+        /* „Scoate din grup": discret, sub titlu, doar pentru cine a pus terenul. */
+        .tv-scoate {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            margin-top: 0.3rem;
+            margin-left: 0.25rem;
+            padding: 0.1rem 0.5rem;
+            border: 1px solid #e2ddd3;
+            border-radius: 999px;
+            background: #fff;
+            color: #6b6b6b;
+            font: inherit;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+        .tv-scoate:hover { border-color: #c2604a; color: #c2604a; }
 
         .teren-comment {
             display: flex;
@@ -1965,6 +1982,10 @@ let numeMembri = {};
 // Câte documente are fiecare teren în dosarul privat al grupului
 // (`teren_atasamente`), pe `teren_id`. Doar pentru membri.
 let docsTeren = {};
+// Cine a pus fiecare teren în grup: teren_id → added_by. Din el se decide
+// butonul „Scoate din grup", pe care îl vede doar cine a pus terenul
+// (decizia lui Lucian, 14 dec.).
+let adaugatDeTeren = {};
 
 // ── REÎNCĂRCARE SIGURĂ A PAGINII ──
 // Aproape fiecare acțiune de pe pagină (aprobare, respingere, plecare, vot)
@@ -2194,9 +2215,12 @@ async function loadGroupDetails() {
         {
             const { data: likesData, error: likesError } = await sb
                 .from('terenuri_likes_grupuri')
-                .select('teren_id')
+                .select('teren_id, added_by')
                 .eq('grup_id', groupId);
-            
+
+            adaugatDeTeren = {};
+            (likesData || []).forEach(l => { adaugatDeTeren[l.teren_id] = l.added_by; });
+
             if (likesData && likesData.length > 0) {
                 const terenIds = likesData.map(l => l.teren_id);
                 // `nr_apartamente_min/max` spun dacă terenul are deja o analiză:
@@ -2934,6 +2958,7 @@ function renderTerenuri(terenuri) {
                         <h4><a href="teren-details.html?id=${teren.id}">${escapeHtml(teren.titlu)}</a></h4>
                         <p><i class="fas fa-map-marker-alt"></i> ${fapte.join(' · ') || 'Zonă nespecificată'}</p>
                         ${teren.status && teren.status !== 'approved' ? '<span class="tv-nepublicat">Încă nepublicat în lista de terenuri</span>' : ''}
+                        ${poateScoateTeren(teren.id) ? '<button type="button" class="tv-scoate" onclick="scoateTerenDinGrup(\'' + teren.id + '\')"><i class="fas fa-xmark"></i> Scoate din grup</button>' : ''}
                     </div>
                     ${blocAnaliza}
                 </div>
@@ -3337,6 +3362,7 @@ async function salveazaTerenRapid(ev) {
         const { error: errLeg } = await sb.from('terenuri_likes_grupuri').insert({
             teren_id: teren.id, grup_id: currentGroup.id, added_by: currentUser.id
         });
+        if (!errLeg) adaugatDeTeren[teren.id] = currentUser.id;
         if (errLeg) {
             console.warn('teren rapid, legătura cu grupul:', errLeg);
             const el = document.getElementById('trMesaj');
@@ -3389,6 +3415,62 @@ async function salveazaTerenRapid(ev) {
         endOp();
     }
     return false;
+}
+
+// ── „SCOATE DIN GRUP" ──
+// Doar cine a pus terenul în grup (decizia lui Lucian, 14 dec.), și doar cât
+// e membru sau superadmin: baza lasă ștergerea legăturii oricărui membru activ
+// („Group members can remove likes") și superadminului, deci cine a ieșit din
+// grup ar primi un refuz.
+// Se scoate DOAR legătura din `terenuri_likes_grupuri`. Terenul rămâne pe
+// platformă (în lista publică, dacă e aprobat). Voturile, documentele și
+// analiza grupului pe teren rămân în bază și reapar dacă terenul e pus la loc.
+function poateScoateTeren(terenId) {
+    return !!(currentUser && (isMember || isSuperAdmin)
+              && adaugatDeTeren[terenId] === currentUser.id);
+}
+
+async function scoateTerenDinGrup(terenId) {
+    if (!poateScoateTeren(terenId) || !currentGroup) return;
+    if (!confirm('Scoți terenul din lista grupului? Terenul rămâne pe platformă, doar nu mai apare aici.')) return;
+    beginOp();
+    try {
+        // `.select()` întoarce rândurile șterse: dacă baza refuză tăcut
+        // (RLS), lista vine goală și spunem asta, în loc de „gata".
+        const { data, error } = await sb.from('terenuri_likes_grupuri')
+            .delete()
+            .eq('grup_id', currentGroup.id)
+            .eq('teren_id', terenId)
+            .select('teren_id');
+        if (error) throw error;
+        if (!data || data.length === 0) {
+            showToast('Nu am putut scoate terenul din grup.', 'error');
+            return;
+        }
+        delete adaugatDeTeren[terenId];
+        const ramase = currentTerenuri.filter(t => t.teren && t.teren.id !== terenId);
+        if (ramase.length === 0) {
+            // `renderTerenuri` nu scrie starea goală (o lasă pe cea din HTML),
+            // deci după ultimul teren o punem la loc de mână.
+            currentTerenuri = [];
+            document.getElementById('terenuriGrid').innerHTML = `
+                <div class="empty-section">
+                    <i class="fas fa-map"></i>
+                    <p>Niciun teren adăugat încă.</p>
+                    <a href="terenuri.html" class="btn-action btn-secondary" style="margin-top: 0.5rem;">
+                        <i class="fas fa-search"></i> Explorează terenuri
+                    </a>
+                </div>`;
+        } else {
+            renderTerenuri(ramase);
+        }
+        showToast('Terenul a fost scos din grup.', 'success');
+    } catch (e) {
+        console.warn('scoate teren din grup:', e);
+        showToast('Nu am putut scoate terenul din grup. Încearcă din nou.', 'error');
+    } finally {
+        endOp();
+    }
 }
 
 // Casetele pliate din cardul unui teren (pașii de verificare)
