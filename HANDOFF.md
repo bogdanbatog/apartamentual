@@ -1,5 +1,163 @@
 # HANDOFF — ApartamenTUal
 
+> **SESIUNEA 14 dec. (a patra): SPAȚIUL TĂU + PAȘII. Pe GitHub (`db1b8ae`).**
+>
+> - **Hero logat (`index.html`):** fraza „Ai un teren salvat și ești în…” (nu ducea nicăieri) înlocuită de două
+>   rânduri, ca pașii de intrare: „Terenurile tale ↓” (→ `#terenurile-tale`, sub el „Ai N terenuri salvate.”) și
+>   „Grupurile tale ↓” (→ `#grupurile-tale`, sub el „Ești în [grup]”, numele rămâne link spre pagina grupului).
+>   Ce lipsește rămâne pas de făcut. Cuprinsul („Ce e nou ↓”, „Pașii ↓” …) neschimbat, minus cele două.
+>   Cine n-are nici teren, nici grup vede ca înainte.
+> - **Pașii, text propriu comun:** `TEXT_PROPRIU_CASETE` în `js/pasi-din-ghid.js`, folosit de homepage și de
+>   `grup-details.html` (care nu mai are copie proprie). c1 (comunicarea) = doar WhatsApp, subtitlu „Discuția de zi
+>   cu zi, pe WhatsApp”; c5 = rezumatul articolului despre asociere + link.
+> - **Ghidul `ce-este/cum-functioneaza.html`, pasul 1:** doar WhatsApp; scoase anunțurile (email 19:00), comentariile
+>   pe terenuri, întâlnirea live cu poll.
+> - **⏳ De urcat din cPanel, toate patru deodată:** `index.html`, `js/pasi-din-ghid.js`, `grup-details.html`,
+>   `ce-este/cum-functioneaza.html`. Fără `pasi-din-ghid.js` nou, casetele de pași se strică pe ambele pagini.
+> - **⏳ Neprobat logat** (sesiunea de test de pe 127.0.0.1:8777 expirată); funcțiile hero-ului probate cu node pe
+>   date de probă. De verificat pe live: cele două rânduri și săriturile, pasul 1 și 5 în „Pașii”, pasul de asociere
+>   în pagina grupului.
+> - CSS-ul `.bs-rezumat` din `index.html` nu mai e folosit (mic, de curățat).
+>
+> ---
+
+> **SESIUNEA 14 dec. (a treia): SUPERADMINUL TRIMITE TERENURI + CURĂȚENIE ÎN PAGINA GRUPULUI. Pe GitHub
+> (`d9cffdd`, `06533a2`, `529e68e`, `b7b4a82`).**
+>
+> - **SQL rulat de Lucian, controale bune** (`db_schema/superadmin-trimite-teren/`): `1-...` INSERT pentru superadmin
+>   pe `terenuri_likes_grupuri`; `2-...` INSERT pentru superadmin pe `teren_atasamente` și în bucketul
+>   `teren-documente`. Nicio politică existentă atinsă. Plasa de întoarcere e în capul fiecărui fișier.
+> - **`d9cffdd`:** pagina terenului, ca superadmin: „Trimite terenul unui grup” (toate grupurile nearhivate, căutare).
+>   Pagina grupului: formularul „Pune un teren găsit de voi” + zona de documente și pentru superadmin, fără 👍.
+>   Fără email către membri (decizia lui Lucian). **✅ Lucian: „funcționează și arată bine”.**
+> - **`06533a2`:** „Scoate din grup” pe cardul terenului, doar pentru cine l-a pus. Scoate doar legătura, terenul
+>   rămâne pe platformă. ⚠️ Baza lasă orice membru activ să scoată orice legătură (din pagina terenului).
+> - **`529e68e`:** 3 membri vizibili în pagina grupului (tabel și carduri), restul sub „Încă N membri ↓”.
+> - **`b7b4a82`:** scoasă secțiunea „Ce își dorește fiecare” din împărțirea pe apartamente. ⚠️ Etaj, parcare, boxă,
+>   buget total, notă nu se mai văd nicăieri (datele rămân în `grup_membru_preferinte`).
+> - **⏳ De urcat din cPanel** (dacă nu s-a făcut): `grup-details.html`, `organizare-apartamente.html`,
+>   `js/organizare-apartamente.js`, `js/teren-details.js`, `teren-details.css`.
+> - **⏳ De probat:** „Scoate din grup” pe terenul de probă, apoi respins din admin; pagina de împărțire (Radovici)
+>   trece de la „Verificările terenului” direct la „Documentele terenului”.
+> - **Mic, de curățat:** citirea `alteAlegeri` din `organizare-apartamente.js` nu mai folosește la nimic; CSS mort
+>   `.membru` / `.form-pref` în `css/organizare-apartamente.css`.
+>
+> ---
+
+> **SESIUNEA 14 dec. (a doua): PAGINA GRUPULUI, PASUL 4 DIN 4 — ADĂUGARE RAPIDĂ DE TEREN. Pe GitHub (`381fc1b`).**
+>
+> - **Fără SQL** (diagnosticul `db_schema/teren-rapid-in-grup/1-diagnostic.sql` arătase că nu trebuie).
+> - **`grup-details.html`:** butonul „Pune un teren găsit de voi” deasupra terenurilor (doar membri + fondator).
+>   Titlu obligatoriu, link anunț, zonă trage-și-lasă pentru poze/documente, link Drive. Ordinea la salvare:
+>   `terenuri` (status `pending` explicit) → `terenuri_likes_grupuri` → `grup_teren_voturi` (+1) → fișiere/Drive în
+>   `teren_atasamente` + `teren-documente` (privat). Terenul apare primul în listă fără reîncărcare.
+>   Pe fiecare card: „Adaugă poze sau documente” + „N documente în dosarul terenului”. Eticheta galbenă „Încă
+>   nepublicat în lista de terenuri”. Cei din afara grupului văd doar terenurile `approved`.
+> - **`js/teren-details.js`:** „Necompletat încă” în loc de „N/A” la suprafață, zonă, preț total, preț/mp (toate
+>   terenurile). Terenul pending se deschide normal, cu cererea de analiză (fără condiție de status).
+> - **⏳ De urcat din cPanel:** `grup-details.html` (pașii 2, 3, 4), `js/organizare-apartamente.js` (pasul 2),
+>   `js/teren-details.js` (pasul 4).
+> - **⏳ Neprobat ca membru** (sesiune de test expirată): adăugare teren cu fișiere + Drive; fișier HEIC / peste 25 MB
+>   (trebuie refuzat cu mesaj); zona de pe card; un cont din afara grupului nu vede terenul pending; adminii primesc
+>   UN singur email „Teren nou propus”.
+> - **Planul din 13 dec. e terminat** (4 din 4). La aprobarea unui teren rapid, adminul completează suprafața, zona,
+>   prețul și alege poza publică.
+>
+> ---
+
+> **SESIUNEA 14 dec.: PAGINA GRUPULUI, PASUL 3 DIN 4 — 👍 / 👎 PE TERENURI. Pe GitHub (`960e1cb`).**
+>
+> - **SQL rulat de Lucian** (`db_schema/voturi-terenuri-grup/1-tabela-voturi.sql`): tabela `grup_teren_voturi`
+>   (grup, teren, membru, `vot` +1/-1, `comentariu` ≤ 500, cheie primară pe toate trei), trigger pe `updated_at`.
+>   Verificare bună: RLS pornit, 5 politici `gtv_*`, doar `authenticated` cu S/I/U/D, 0 rânduri. Curl cu cheia
+>   anonimă: `permission denied` (401). ✅
+> - **Reguli în bază:** citesc membrii activi + fondatorul + superadminii; votează doar membrii activi și fondatorul,
+>   doar pe terenuri din `terenuri_likes_grupuri`; update/delete cer membru activ (spre deosebire de `gmp_*`).
+> - **Pagina** (`grup-details.html`): pe cardul terenului, între antet și „Împărțirea apartamentelor”, rândul
+>   „Te interesează terenul?” 👍 N / 👎 M; al doilea clic pe același buton retrage votul (și fraza); fraza opțională
+>   apare după vot; lista „cine a votat ce”, votul meu primul. Superadminul: doar cifre și listă. Cei din afara
+>   grupului: nimic. Voturile celor ieșiți din grup nu se arată.
+> - **⏳ De urcat din cPanel:** `grup-details.html` (conține pașii 2 și 3) + `js/organizare-apartamente.js` (pasul 2).
+>   **⏳ Neprobat vizual ca membru** (sesiune de test expirată): vot, schimbare, retragere, frază; superadmin; cont
+>   din afara grupului.
+> - **⏭️ Următorul pas: pasul 4, adăugare rapidă de teren direct în grup** (plan în NOTES.md, 13 dec.). La pasul 4,
+>   cine pune terenul primește 👍 automat: se scrie în `grup_teren_voturi`.
+>
+> ---
+
+> **SESIUNEA 13 dec. (a doua): PAGINA GRUPULUI, PASUL 2 DIN 4 — TABELUL CU MEMBRII. Pe GitHub (`07fc1f6`, `35f5367`).**
+>
+> - **SQL rulat de Lucian** (`db_schema/tabel-membri-grup/`): `1-diagnostic.sql` bun (RLS pornit; citesc doar membrii
+>   activi, fondatorul, superadminii; fiecare scrie doar rândul lui; `anon` fără drepturi; 3 rânduri în 3 grupuri).
+>   `2-coloana-mod-plata.sql`: coloana `mod_plata` cu `check` (`credit`, `transe`, `combinat`, `nu_stiu`).
+> - **`07fc1f6` — tabelul:** în `grup-details.html`, membrii/fondatorul/superadminii văd un tabel (nume, camere,
+>   suprafață, cash pentru teren, credit sau tranșe); ceilalți logați rămân pe cardurile cu nume. Rândul meu primul,
+>   cash și plata editabile pe loc (upsert doar pe câmpul schimbat). Pe telefon, o fișă pe om. 10 rânduri, apoi „Încă N”.
+> - **`35f5367` — decizia lui Lucian: camerele și suprafața DOAR din profil**, și în tabel, și în pagina de împărțire
+>   (`organizare-apartamente.js`: formularul „Ce îmi doresc” nu mai are cele două câmpuri, cardurile nu mai scriu
+>   „ajustat aici”). Motivul: Irinel avea 80 mp în profil, 55 „pentru grup”, 100 mp ales la Radovici. Coloanele
+>   `nr_camere` / `mpu_dorit` rămân în bază, necitite. Pe rândul meu: link „schimbă în profil” (nu scriem în
+>   `profiles` din pagina grupului).
+> - **⏳ De urcat din cPanel:** `grup-details.html` și `js/organizare-apartamente.js`. Lucian a văzut deja tabelul
+>   (prima versiune) într-o captură, ca superadmin. Probă după urcare: Irinel cu 80 mp, aceeași culoare la toți; un
+>   cont din afara grupului vede doar nume; telefonul; fișierul JS live conține „decizia lui Lucian”.
+> - **Mic, nereparat:** cine iese din grup își poate încă modifica/șterge rândul vechi (`gmp_update_propriu` /
+>   `gmp_delete_propriu` nu cer membru activ). Nu expune nimic.
+> - **⏭️ Următorul pas: pasul 3, 👍 / 👎 pe terenurile grupului, cu comentariu opțional** (tabelă nouă: grup, teren,
+>   membru, vot, comentariu; pe card se vede cine a votat ce). SQL nou + RLS. Sesiune nouă, după `/clear`.
+>
+> ---
+
+> **SESIUNEA 13 dec.: PAGINA GRUPULUI, PASUL 1 DIN 4 — FĂCUT, LIVE, VERIFICAT (`a0b9106`).**
+> Planul întreg (4 pași, câte o sesiune pe pas) e în NOTES.md, intrarea din 13 dec. „Pagina grupului refăcută după
+> cum lucrează grupurile reale”.
+>
+> - **Făcut:** scos capitolul Comunicarea (anunțuri + rândul WhatsApp + caseta c1); butonul WhatsApp de sub titlu
+>   rămâne. Scos „Toți pașii într-un grup →”. c5 (contractul) are rezumat propriu al articolului despre asociere +
+>   link în tab nou (`TEXT_DOAR_IN_GRUP` în `grup-details.html`). c9 scos din pagina grupului. Pașii numerotați 1-9
+>   pe pagina grupului (în ghid rămân 1-11, decizia lui Lucian). Homepage: fără „anunț nou” pe card. Profil: bifa
+>   emailului de anunțuri ascunsă (nu ștearsă: JS-ul o citește la salvare).
+> - **Cron oprit:** `db_schema/digest-anunturi/4-oprire.sql` rulat de Lucian; rămân jobid 2 (terenuri) și 3 (bun venit).
+>   Tabela `grup_anunturi` și edge function-ul `digest-anunturi-grup` neatinse.
+> - **Urcat din cPanel** (`grup-details.html`, `index.html`, `profile-edit-new.html`), verificat cu curl pe live.
+>   Neprobat vizual ca membru: sesiunea contului de test pe 127.0.0.1:8777 expirase.
+> - **Tot 13 dec., `7734890`:** scos și linkul „Terenurile grupului ↓” de sub titlu. ✅ Urcat din cPanel,
+>   verificat cu curl pe live. De privit, ca membru, spațiul de deasupra „Descriere”.
+> - ~~Următorul pas: pasul 2~~ ✅ făcut în sesiunea de mai sus.
+>
+> ---
+
+> **SESIUNEA 8–9 dec.: SEO ETAPA 3 CONȚINUT → STRATEGIE DE ARTICOLE + REDIRECT WWW REPARAT. Fără cod, fără commit de cod.**
+>
+> - **Search Console (28 zile, până la 6 dec.):** 28 clicuri, 289 afișări, poziție medie 10,9, doar 20 de interogări.
+>   Top: „ltfb studio/ltfb” (biroul), „terenuri valenta”, „teren danilescu”, „apartamentare (bloc)”,
+>   „compartimentare apartamente”, „proiecte apartamente”, „unde pot cumpăra un apartament într-un ansamblu…”.
+>   **Concluzie: volumul e prea mic ca să rescriem titlurile după căutări** → am trecut pe articole.
+> - **✅ Redirect www → fără www REPARAT 9 dec.** Regula dispăruse din `.htaccess` (cauză necunoscută; Search
+>   Console arăta `www.` separat: homepage 24 afișări, povestea-noastra 36, terenuri 19). Claude a pus-o la loc din
+>   tabul cPanel logat (Lucian a apăsat „Conectare”), prin UAPI Fileman. Copie: `app.ltfbstudio.ro/.htaccess.bak-20261209`.
+>   Verificat cu curl: www (http și https) → 301 spre `https://apartamentual.ro/...`, un singur salt; site-ul și cache-ul OK.
+>   **⏭️ De aflat:** cine/ce a rescris `.htaccess` după 13 nov. (Lucian sau Liviu au urcat vreun `.htaccess`?).
+> - **Decizie de direcție (Lucian):** ApartamenTUal trebuie să apară când oamenii își caută apartament. Nu concurăm pe
+>   „apartamente de vânzare” (portaluri, dezvoltatori); prindem **întrebările dinaintea cumpărării**, cu articole care
+>   răspund cinstit și arată alternativa. Pe Google: suntem deja pe locul 2 la „construim un bloc împreună cu
+>   prietenii” (povestea-noastra); la „apartamentare bloc” apare și Dosarul Nordis (frica de avansuri).
+> - **Lista de 8 articole** (rafturi Ghiduri/Exemple): (1) ce intră în costul unui bloc nou, ce am învățat construindu-l;
+>   (2) bloc nou sau vechi, și a treia variantă; (3) ce verifici înainte să cumperi în bloc nou, scris de un arhitect;
+>   (4) apartamentarea pe înțelesul tuturor; (5) ne construim blocul cu prietenii, de unde începi; (6) unde merg banii
+>   când plătești un apartament în construcție (explicativ, fără atac la dezvoltatori); (7) compartimentarea pe care o
+>   alegi tu; (8) cumpărăm teren în doi/trei.
+> - **Împărțirea muncii:** Claude scrie prima variantă din materialele existente (titlu după căutare, linkuri spre
+>   platformă, fără „—”); Lucian corectează faptele, adaugă experiența, publică cu `publica-articol`. Ritm: un articol
+>   la 2 săptămâni; fiecare poate fi și newsletterul săptămânii.
+> - **⛔ Decizie: FĂRĂ cifre de cost de la Județului** (ar dezvălui cât au plătit celelalte familii). Articolul (1)
+>   folosește intervale publice cu sursă + lista de categorii de cost + unde și de ce s-a depășit, fără sume.
+> - **⏭️ Următorul pas:** Lucian alege primul articol: (1) costul, sau (4) apartamentarea (propunerea lui Claude dacă
+>   vrea timp de gândire pentru (1)). Tot rămase din Etapa 3: cele 5 titluri din `ce-este/` fără „ApartamenTUal”,
+>   titlul Brutopia („Bruxelles :”).
+>
+> ---
+
 > **17 nov.: SEDILELE DIN EPISODUL 4 RĂMÂN AȘA (decizia lui Lucian).** Punctul „sedilele din episodul 4” din
 > sesiunile de mai jos e închis, nu se mai propune. Tot pe 17 nov.: Lucian i-a răspuns Luciei Landenberger
 > (chestionare de început cu grupurile; ieșiri din grup și înlocuitori); de așteptat răspunsul ei.
