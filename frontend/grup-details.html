@@ -605,6 +605,45 @@
         }
         .tv-impartire:hover .tv-impartire-sageata { transform: translateX(2px); }
 
+        /* 👍 / 👎 pe teren (pasul 3 din planul din 13 dec.). Stă între
+           antetul terenului și linkul spre împărțire, cu aceeași linie
+           subțire deasupra. */
+        .tv-voturi {
+            padding: 0.6rem 0.9rem 0.7rem;
+            border-top: 1px solid #f0ece3;
+            font-size: 0.875rem;
+        }
+        .tv-vot-rand {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+        .tv-vot-intrebare { color: #4a4a4a; font-weight: 500; }
+        .tv-vot-butoane { display: inline-flex; gap: 0.4rem; }
+        .tv-vot-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            min-height: 36px;
+            padding: 0.3rem 0.75rem;
+            border: 1px solid #e2ddd2;
+            border-radius: 999px;
+            background: #fff;
+            font: inherit;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .tv-vot-btn:hover { background: #faf8f4; }
+        .tv-vot-btn.activ { border-color: #C4553B; background: #fbeee9; font-weight: 600; }
+        .tv-vot-btn:disabled { opacity: 0.6; cursor: wait; }
+        .tv-vot-cifre { color: #4a4a4a; }
+        .tv-vot-fraza { width: 100%; box-sizing: border-box; margin-top: 0.5rem; }
+        .tv-vot-lista { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+        .tv-vot-lista li { padding: 0.2rem 0; color: #1a1a1a; line-height: 1.4; }
+        .tv-vot-text { color: #4a4a4a; }
+
         .teren-comment {
             display: flex;
             gap: 10px;
@@ -1804,6 +1843,13 @@ let pendingRequests = [];
 // cerem, ca să nu pară că „nimeni n-a completat nimic".
 let preferinteMembri = {};
 let vedePreferinte = false;
+// 👍 / 👎 pe terenurile grupului (`grup_teren_voturi`), pe `teren_id`:
+// { [teren_id]: [ { user_id, vot, comentariu }, ... ] }.
+// Le văd aceiași oameni ca preferințele (`vedePreferinte`); votează doar
+// membrii și fondatorul (`isMember`). Superadminul doar citește.
+let voturiTeren = {};
+// Numele membrilor activi, pe `user_id`, pentru lista „cine a votat ce".
+let numeMembri = {};
 
 // ── REÎNCĂRCARE SIGURĂ A PAGINII ──
 // Aproape fiecare acțiune de pe pagină (aprobare, respingere, plecare, vot)
@@ -2062,7 +2108,29 @@ async function loadGroupDetails() {
                 terenuri = (terenuriData || []).map(t => ({ teren: t, areImpartire: cuImpartire.has(t.id) }));
             }
         }
-        
+
+        // ── VOTURILE PE TERENURI (👍 / 👎) ──
+        // Doar pentru cine vede și tabelul de membri. Voturile oamenilor care
+        // au ieșit din grup nu se mai arată: contează ce cred cei de acum.
+        // Dacă tabela lipsește sau cererea pică, cardurile ies fără voturi;
+        // nu oprim pagina.
+        voturiTeren = {};
+        numeMembri = {};
+        members.forEach(m => { numeMembri[m.user_id] = (m.profile && m.profile.pseudonym) || 'Un membru'; });
+        if (!numeMembri[group.admin_id]) numeMembri[group.admin_id] = 'Fondatorul';
+        if (vedePreferinte && terenuri.length > 0) {
+            const { data: voturiData, error: voturiError } = await sb
+                .from('grup_teren_voturi')
+                .select('teren_id, user_id, vot, comentariu, updated_at')
+                .eq('grup_id', groupId)
+                .order('updated_at', { ascending: true });
+            if (voturiError) console.warn('voturile pe terenuri:', voturiError);
+            (voturiData || []).forEach(v => {
+                if (!numeMembri[v.user_id]) return;
+                (voturiTeren[v.teren_id] = voturiTeren[v.teren_id] || []).push(v);
+            });
+        }
+
         // Render everything
         // Load group zones and tags
         let groupZones = [];
@@ -2713,6 +2781,8 @@ function renderTerenuri(terenuri) {
                     ${blocAnaliza}
                 </div>
 
+                ${vedePreferinte ? '<div class="tv-voturi" id="voturi-' + teren.id + '">' + htmlVoturi(teren.id) + '</div>' : ''}
+
                 <!-- ⚠️ CASETA DE COMENTARII A IEȘIT DE AICI PE 30 AUGUST 2026.
                      Discuțiile despre un teren s-au mutat în jurnalul din
                      „Împărțirea apartamentelor", unde fiecare intrare are un fel
@@ -2749,6 +2819,112 @@ function renderTerenuri(terenuri) {
        jurnal, bifele ca „Verificările terenului". Cardul rămâne ce trebuia să
        fie de la început, o carte de vizită a terenului, cu drumul spre locul în
        care grupul chiar lucrează. */
+}
+
+// ── 👍 / 👎 PE UN TEREN ──
+// Înlocuiește „cine e interesat?" din WhatsApp. Un vot pe om; un clic pe
+// votul deja pus îl retrage. Fraza e opțională și apare doar după vot.
+// Lista de sub butoane spune cine a votat ce, cu fraza lui.
+function htmlVoturi(terenId) {
+    const voturi = voturiTeren[terenId] || [];
+    const alMeu = currentUser ? voturi.find(v => v.user_id === currentUser.id) : null;
+    const nrDa = voturi.filter(v => v.vot === 1).length;
+    const nrNu = voturi.filter(v => v.vot === -1).length;
+
+    // Membrii votează; superadminul (care nu e membru) vede doar cifrele.
+    const butoane = isMember
+        ? `<button type="button" class="tv-vot-btn${alMeu && alMeu.vot === 1 ? ' activ' : ''}"
+                   onclick="voteazaTeren('${terenId}', 1, this)"
+                   aria-pressed="${alMeu && alMeu.vot === 1 ? 'true' : 'false'}"
+                   title="${alMeu && alMeu.vot === 1 ? 'Retrage votul' : 'Mă interesează'}">👍 <span>${nrDa}</span></button>
+           <button type="button" class="tv-vot-btn${alMeu && alMeu.vot === -1 ? ' activ' : ''}"
+                   onclick="voteazaTeren('${terenId}', -1, this)"
+                   aria-pressed="${alMeu && alMeu.vot === -1 ? 'true' : 'false'}"
+                   title="${alMeu && alMeu.vot === -1 ? 'Retrage votul' : 'Nu mă interesează'}">👎 <span>${nrNu}</span></button>`
+        : `<span class="tv-vot-cifre">👍 ${nrDa} · 👎 ${nrNu}</span>`;
+
+    const fraza = alMeu
+        ? `<input type="text" class="tv-vot-fraza mt-camp" maxlength="500"
+                  placeholder="De ce? (opțional, o frază pentru ceilalți)"
+                  aria-label="De ce ai votat așa, opțional"
+                  value="${escapeHtml(alMeu.comentariu || '')}"
+                  onchange="salveazaFrazaVot('${terenId}', this)">`
+        : '';
+
+    // Votul meu primul, apoi ceilalți în ordinea în care au votat.
+    const ordonate = alMeu ? [alMeu].concat(voturi.filter(v => v !== alMeu)) : voturi;
+    const lista = ordonate.length
+        ? '<ul class="tv-vot-lista">' + ordonate.map(v => {
+              const cine = v === alMeu ? 'Tu' : escapeHtml(numeMembri[v.user_id] || 'Un membru');
+              const ce = v.comentariu ? ': <span class="tv-vot-text">' + escapeHtml(v.comentariu) + '</span>' : '';
+              return '<li>' + (v.vot === 1 ? '👍' : '👎') + ' <strong>' + cine + '</strong>' + ce + '</li>';
+          }).join('') + '</ul>'
+        : '';
+
+    return `<div class="tv-vot-rand">
+                <span class="tv-vot-intrebare">${isMember ? 'Te interesează terenul?' : 'Voturile grupului'}</span>
+                <span class="tv-vot-butoane">${butoane}</span>
+            </div>
+            ${fraza}
+            ${lista}`;
+}
+
+function redeseneazaVoturi(terenId) {
+    const el = document.getElementById('voturi-' + terenId);
+    if (el) el.innerHTML = htmlVoturi(terenId);
+}
+
+async function voteazaTeren(terenId, vot, btn) {
+    if (!isMember || !currentUser || !currentGroup) return;
+    const voturi = voturiTeren[terenId] || [];
+    const alMeu = voturi.find(v => v.user_id === currentUser.id);
+    // Nu lăsăm al doilea clic să plece înainte să se întoarcă primul.
+    btn.closest('.tv-vot-butoane').querySelectorAll('button').forEach(b => b.disabled = true);
+    try {
+        if (alMeu && alMeu.vot === vot) {
+            // Același buton a doua oară = retrag votul (pleacă și fraza).
+            const { error } = await sb.from('grup_teren_voturi').delete()
+                .eq('grup_id', currentGroup.id).eq('teren_id', terenId).eq('user_id', currentUser.id);
+            if (error) throw error;
+            voturiTeren[terenId] = voturi.filter(v => v !== alMeu);
+        } else {
+            // Fără `comentariu` în ce trimitem: la schimbarea votului, fraza
+            // scrisă deja rămâne. `updated_at` îl pune baza.
+            const { error } = await sb.from('grup_teren_voturi').upsert({
+                grup_id: currentGroup.id,
+                teren_id: terenId,
+                user_id: currentUser.id,
+                vot: vot
+            }, { onConflict: 'grup_id,teren_id,user_id' });
+            if (error) throw error;
+            if (alMeu) alMeu.vot = vot;
+            else voturiTeren[terenId] = voturi.concat([{ user_id: currentUser.id, vot: vot, comentariu: null }]);
+        }
+    } catch (e) {
+        console.warn('nu s-a salvat votul', terenId, e);
+        showToast('Nu am putut salva votul. Încearcă din nou.', 'error');
+    }
+    redeseneazaVoturi(terenId);
+}
+
+async function salveazaFrazaVot(terenId, el) {
+    if (!currentUser || !currentGroup) return;
+    const alMeu = (voturiTeren[terenId] || []).find(v => v.user_id === currentUser.id);
+    if (!alMeu) return;
+    const text = el.value.trim().slice(0, 500) || null;
+    el.disabled = true;
+    try {
+        const { error } = await sb.from('grup_teren_voturi')
+            .update({ comentariu: text })
+            .eq('grup_id', currentGroup.id).eq('teren_id', terenId).eq('user_id', currentUser.id);
+        if (error) throw error;
+        alMeu.comentariu = text;
+        redeseneazaVoturi(terenId);
+    } catch (e) {
+        console.warn('nu s-a salvat fraza', terenId, e);
+        showToast('Nu am putut salva. Încearcă din nou.', 'error');
+        el.disabled = false;
+    }
 }
 
 // Casetele pliate din cardul unui teren (pașii de verificare)
