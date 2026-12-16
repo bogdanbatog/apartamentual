@@ -24,7 +24,9 @@
 //   · logat:   un rând în tabelă (verificat cu `rpc('sondaj_raspuns_dat')`),
 //              plus `localStorage['atu_sondaj_vazut_<uid>']` ca să nu mai
 //              chemăm baza la fiecare încărcare.
-//   × pe drum lasă și el un rând (`stare = 'inchis'`), cu ce apucase să aleagă.
+//   × pe drum, după cel puțin un răspuns, lasă un rând (`stare = 'inchis'`)
+//   cu ce apucase să aleagă. × fără niciun răspuns: prima dată „mai
+//   târziu” (revine după 3 zile, fără rând în bază), a doua oară rândul.
 //
 //  ⚠️ Insertul e FĂRĂ `.select()`: tabela nu are drept de SELECT, cererea
 //     ar crăpa. Eroarea 23505 (al doilea rând pe același cont) = „deja văzut”.
@@ -54,6 +56,17 @@
     var CHEIE_NELOGAT = 'atu_sondaj_vazut';
     function citesteLocal(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function scrieLocal(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+    // ── „Mai târziu” (decis de Lucian, 16 dec.) ─────────────────────────
+    // Primul ×, fără niciun răspuns ales = „mai târziu”: NU se scrie rând
+    // în bază, doar data în browser; caseta revine după 3 zile. Al doilea ×
+    // = „nu”, abia atunci rândul `stare = 'inchis'`. Rândul nu se poate
+    // scrie de două ori (fără UPDATE, index unic pe cont), de aceea
+    // amânarea stă doar în browser (deci e pe dispozitiv, nu pe cont).
+    var ZILE_AMANARE = 3;
+    var CHEIE_AMANAT = ctx.logat ? 'atu_sondaj_amanat_' + ctx.userId : 'atu_sondaj_amanat';
+    var amanatLa = parseInt(citesteLocal(CHEIE_AMANAT) || '0', 10) || 0;
+    if (amanatLa && Date.now() - amanatLa < ZILE_AMANARE * 86400000) return;
 
     // ── Cine e și dacă îl întrebăm ──────────────────────────────────────
     if (ctx.logat) {
@@ -213,8 +226,19 @@
         }).catch(function (e) { console.warn('Sondaj: răspunsul nu s-a salvat:', e); });
     }
 
+    function aRaspunsCeva() {
+        return !!(stare.motiv || stare.piedici.length || stare.raspuns_text || stare.vrea_telefon !== null);
+    }
+
     function inchide() {
-        // × pe ecranul „Mulțumim!” nu mai salvează nimic (s-a salvat deja)
+        // × pe ecranul „Mulțumim!” nu mai salvează nimic (s-a salvat deja).
+        // Prima dată, fără niciun răspuns: doar amânăm (vezi ZILE_AMANARE).
+        if (!stare.salvat && !aRaspunsCeva() && !amanatLa) {
+            scrieLocal(CHEIE_AMANAT, String(Date.now()));
+            if (box) box.remove();
+            box = null;
+            return;
+        }
         salveaza('inchis');
         if (box) box.remove();
         box = null;
