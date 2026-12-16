@@ -1,5 +1,34 @@
 # HANDOFF — ApartamenTUal
 
+> **SESIUNEA 16 dec.: SONDAJUL „DE CE SUNT INACTIVI”, PAȘII (a) ȘI (b). Pe GitHub (`8c66589`, `2246480`,
+> `f337023`, `eb61654`). ✅ Urcat în cPanel și verificat: fișierele de pe live identice cu repo-ul.**
+>
+> - **Planul întreg** (decizii, întrebări exacte, cei 4 pași a-d): NOTES.md, TODO „Sondaj o singură dată”.
+> - **(a) SQL, rulat de Lucian, control bun:** `db_schema/sondaj-inactivi/1-tabela-raspunsuri.sql` (tabela
+>   `sondaj_raspunsuri`, doar INSERT, fără SELECT; funcția `sondaj_raspuns_dat()`). Răspunsurile se citesc cu
+>   `2-citeste-raspunsurile.sql`, doar din SQL Editor.
+> - **(b) Caseta pe site:** `js/sondaj.js` nou, pornit din `nav.js` (`pornesteSondaj`, `sondaj.js?v=3`) la finalul
+>   `checkAuthState`, după suspendare și profil obligatoriu (cine e trimis la profil n-o vede).
+>   · **Nelogat:** orice pagină publică, după 30 s sau la 3 s de la a doua pagină din vizită. 2 pași.
+>   · **Înscris fără grup:** doar pagina principală, 4 pași. „În grup” = `activ`/`pending` într-un grup REAL
+>     (nu `is_demo`, nu `arhivat`). Reparat în `f337023`: Lucian avea o cerere din iulie la un exemplu arhivat.
+>   · **Nu apare:** membri, admini, agenții, pagini de cont/plată/legal/admin. Conturile `cont_intern` NU sunt excluse.
+>   · **× (decis de Lucian):** primul × fără răspuns = „mai târziu”, revine după 3 zile (doar în browser, fără rând);
+>     al doilea × = rând `inchis`, gata. × după măcar un răspuns = rând imediat cu ce a ales.
+>   · Fail closed: dacă vreo verificare din bază pică, caseta nu apare.
+> - **Probat:** local, toate traseele, cu insertul interceptat. Pe live: Lucian a văzut caseta pe contul lui și a
+>   închis-o (are acum un rând `inchis` în tabelă, înainte de regula „mai târziu”).
+> - **⏳ Neprobat pe live:** traseul înscrisului până la „Mulțumim!”. Pentru probă pe contul lui Lucian:
+>   `delete from public.sondaj_raspunsuri where user_id = '2eeda07d-6255-4f6b-a294-0369bcf24bde';` în SQL Editor
+>   + în consola browserului `localStorage.removeItem('atu_sondaj_vazut_2eeda07d-6255-4f6b-a294-0369bcf24bde')`.
+>   După probă, același `delete`, ca să nu rămână răspuns fals printre cele reale.
+> - **⏭️ Urmează (c):** pagină publică pentru linkul din email, cu jeton per destinatar (nu emailul în URL).
+>   Cere SQL nou: coloana de jeton și `sursa = 'email'` (azi CHECK-ul permite doar `'site'`). Apoi **(d)**: emailul +
+>   lista (citită cu ochiul, `EXCLUSI_IMPLICIT`), prin `scripts/emailuri-*/`. Fără liniuță „—” în nimic citit de oameni.
+> - Idee amânată: mesaj Slack când cineva lasă numărul de telefon.
+>
+> ---
+
 > **SESIUNEA 14 dec. (a patra): SPAȚIUL TĂU + PAȘII. Pe GitHub (`db1b8ae`).**
 >
 > - **Hero logat (`index.html`):** fraza „Ai un teren salvat și ești în…” (nu ducea nicăieri) înlocuită de două
