@@ -604,6 +604,23 @@ function setupNavBehavior() {
     }
 }
 
+// Încarcă js/sondaj.js (caseta „Lucian și Liviu au o întrebare scurtă”).
+// Fișierul decide singur dacă arată ceva. Pe admin nu-l încărcăm deloc.
+// `prof` poate lipsi (pagini de admin, interogare picată): atunci eAdmin și
+// eAgentie ies false, iar sondaj.js tot verifică grupurile și „văzut”-ul.
+function pornesteSondaj(ctx) {
+    try {
+        if (window.location.pathname.includes('admin')) return;
+        if (document.getElementById('atu-sondaj-js')) return;
+        window.__atuSondaj = ctx;
+        var s = document.createElement('script');
+        s.id = 'atu-sondaj-js';
+        s.src = '/js/sondaj.js?v=1';
+        s.async = true;
+        document.body.appendChild(s);
+    } catch (e) { console.warn('Sondajul nu a pornit:', e); }
+}
+
 async function checkAuthState() {
     try {
         // Wait for global sb client from supabase-config.js
@@ -742,6 +759,16 @@ async function checkAuthState() {
             if (btnLoginMobile) btnLoginMobile.style.display = 'none';
             if (btnRegister) btnRegister.style.display = 'none';
             if (btnRegisterMobile) btnRegisterMobile.style.display = 'none';
+
+            // Sondajul „de ce sunt inactivi” (vezi js/sondaj.js). Abia aici,
+            // după suspendare și profil obligatoriu: cine e redirecționat a
+            // ieșit deja mai sus cu `return`.
+            pornesteSondaj({
+                logat: true,
+                userId: user.id,
+                eAdmin: !!(prof && (prof.is_admin === true || prof.is_super_admin === true)),
+                eAgentie: !!(prof && prof.account_type === 'profesional')
+            });
         } else {
             if (navUser) navUser.style.display = 'none';
             if (navMobileUser) navMobileUser.style.display = 'none';
@@ -749,6 +776,8 @@ async function checkAuthState() {
             if (btnLoginMobile) btnLoginMobile.style.display = 'inline-flex';
             if (btnRegister) btnRegister.style.display = 'inline-flex';
             if (btnRegisterMobile) btnRegisterMobile.style.display = 'inline-flex';
+
+            pornesteSondaj({ logat: false });
         }
     } catch (err) {
         console.error('Auth check error:', err);
