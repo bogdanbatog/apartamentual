@@ -615,7 +615,7 @@ function pornesteSondaj(ctx) {
         window.__atuSondaj = ctx;
         var s = document.createElement('script');
         s.id = 'atu-sondaj-js';
-        s.src = '/js/sondaj.js?v=1';
+        s.src = '/js/sondaj.js?v=2';
         s.async = true;
         document.body.appendChild(s);
     } catch (e) { console.warn('Sondajul nu a pornit:', e); }

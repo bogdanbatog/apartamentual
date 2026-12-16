@@ -82,19 +82,32 @@
         var cheie = 'atu_sondaj_vazut_' + ctx.userId;
         if (citesteLocal(cheie) === '1') return;
 
+        // „În grup” = membru activ SAU cerere în așteptare, dar NUMAI într-un
+        // grup real și nearhivat. Exemplele (`is_demo`) și grupurile arhivate
+        // nu contează: Lucian avea o cerere veche, din iulie, la un exemplu
+        // arhivat între timp, și caseta îl socotea greșit „în grup” (16 dec.).
         Promise.all([
             sb.rpc('sondaj_raspuns_dat'),
             sb.from('grup_membri').select('grup_id')
-              .eq('user_id', ctx.userId).in('status', ['activ', 'pending']).limit(1)
+              .eq('user_id', ctx.userId).in('status', ['activ', 'pending'])
         ]).then(function (r) {
-            var dat = r[0], grupuri = r[1];
+            var dat = r[0], membru = r[1];
             if (!dat || dat.error || dat.data !== false) {
                 if (dat && dat.data === true) scrieLocal(cheie, '1');
-                return;
+                return null;
             }
-            if (!grupuri || grupuri.error) return;
-            if ((grupuri.data || []).length) return;   // e într-un grup
-            setTimeout(function () { arata('inactiv'); }, 2000);
+            if (!membru || membru.error) return null;
+            var ids = (membru.data || []).map(function (m) { return m.grup_id; });
+            if (!ids.length) return true;   // niciun grup
+            return sb.from('grupuri').select('id, status, is_demo').in('id', ids).then(function (g) {
+                if (!g || g.error) return null;
+                var reale = (g.data || []).filter(function (x) {
+                    return x.is_demo !== true && x.status !== 'arhivat';
+                });
+                return reale.length === 0;
+            });
+        }).then(function (faraGrup) {
+            if (faraGrup === true) setTimeout(function () { arata('inactiv'); }, 2000);
         }).catch(function (e) { console.warn('Sondaj: verificarea a eșuat, nu arătăm caseta:', e); });
     }
 
