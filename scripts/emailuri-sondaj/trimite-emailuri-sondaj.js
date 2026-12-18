@@ -581,9 +581,12 @@ async function main() {
   }
 
   const jurnal = citesteJurnalAzi()
+  // Doar trimiterea reala se fereste de dubluri. Probele merg tot la tine, deci
+  // pleaca la fiecare rulare (ca sa vezi textul schimbat intre timp; 18 dec.,
+  // al doilea test dupa schimbarea subiectului fusese sarit).
   const dejaTrimise = new Set(
     citesteToateJurnalele()
-      .filter(x => x.ok && x.mod === MOD)
+      .filter(x => x.ok && x.mod === MOD && MOD === 'live')
       .map(x => `${x.mod}:${x.email}`)
   )
   if (dejaTrimise.size) {
