@@ -1,5 +1,18 @@
 # HANDOFF — ApartamenTUal
 
+> **SESIUNEA 18 dec.: SONDAJUL, PASUL (d), EMAILUL. Pe GitHub (`6955b0d`). ⏳ NIMIC RULAT, NIMIC TRIMIS.**
+>
+> - `db_schema/sondaj-inactivi/4-lot-pentru-email.sql`: jetoanele + lista. Se rulează întreg, în ziua trimiterii.
+> - `scripts/emailuri-sondaj/trimite-emailuri-sondaj.js` + `README.md`: probă → test → live, ca la „trezire”.
+>   Textul e al lui Lucian (rescris și aprobat 18 dec.), cu link spre `povestea-noastra.html`.
+> - **⏭️ Urmează:** Lucian rulează SQL-ul → CSV → proba (`--csv=`) → citim lista cu ochiul (`--fara=`) → test
+>   (cheia Resend; testul arată dacă mai e vie) → live. Apoi răspunsurile cu `2-citeste-raspunsurile.sql`.
+> - Butonul din probă și test are jeton fals (pagina spune „nu funcționează”); e voit. Detalii: NOTES, TODO sondaj.
+> - ⏳ Curățenia probei din (c), dacă n-a rulat-o Lucian: cele două `delete` de la finalul `3-pagina-din-email.sql`.
+>   ⚠️ Dacă le rulează DUPĂ lotul (d), al doilea `delete` șterge doar jetonul lui Lucian, nu pe ale celorlalți. E sigur.
+>
+> ---
+
 > **SESIUNEA 17-18 dec.: SONDAJUL, PASUL (c), PAGINA DIN EMAIL. Pe GitHub (`e6bda65`). SQL rulat (control bun),
 > urcat în cPanel, probat pe live de Lucian: rândul a ieșit `sursa = email`, `terminat`, toate câmpurile corecte.**
 >
