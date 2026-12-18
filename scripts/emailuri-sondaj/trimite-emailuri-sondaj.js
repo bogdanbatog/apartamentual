@@ -93,7 +93,23 @@ const SALUT_FARA_NUME = ['deatharrow', 'vultur', 'alint']
 //    pe `profiles`, deci opt-out-ul se tine de mana, ca la campaniile dinainte.
 const EXCLUSI_IMPLICIT = [
   'riltabutru@necub.com',   // adresa de mail temporar, scoasa de Lucian pe 7 nov.
+  'bogdanbatog@gmail.com',  // al casei (detine repo-ul), fara steag in `profiles`
+  // Au raspuns la „trezire” (1 oct.) si inca nu le-am raspuns. Un sondaj acum
+  // ar parea ca nu le-am citit mesajul. Lucian le scrie personal (decis 18 dec.).
+  'ion.meitoiu@gmail.com',
+  'cristian.pelivan@gmail.com',
 ]
+
+// Pseudonime care sunt nume intregi: in salut, doar prenumele (decis 18 dec.).
+// Cheia e adresa, cu litere mici.
+const PRENUME_IN_SALUT = {
+  'razvan@printoteca.ro': 'Răzvan',
+  'mariusanisiei@gmail.com': 'Marius',
+  'elena.rucsandra@gmail.com': 'Elena',
+  'dragos.toma11@yahoo.com': 'Dragoș',
+  'alexandru.d.balan@gmail.com': 'Alexandru-Dan',
+  'tudorcirco@gmail.com': 'Toader',   // pseudonimul „Circo Toader”, numele de familie primul
+}
 
 const SUBIECT_IMPLICIT = 1
 
@@ -167,7 +183,12 @@ function parseCsv(text) {
   const header = rows.shift().map(h => h.trim())
   return rows
     .filter(r => r.length > 1 && r.some(v => v.trim() !== ''))
-    .map(r => Object.fromEntries(header.map((h, i) => [h, (r[i] ?? '').trim()])))
+    // ⚠️ Exportul CSV din Supabase scrie celula goala ca textul `null` (vazut pe
+    // 18 dec.). Fara linia asta, cine n-are pseudonim ar primi „Salut, Null,”.
+    .map(r => Object.fromEntries(header.map((h, i) => {
+      const v = (r[i] ?? '').trim()
+      return [h, v.toLowerCase() === 'null' ? '' : v]
+    })))
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -180,14 +201,18 @@ function esc(s) {
 
 /** „cristian” -> „Cristian”. Numele deja scrise cu majuscula raman neatinse. */
 function numeAfisat(nume) {
-  const n = (nume || '').trim()
+  let n = (nume || '').trim()
   if (!n) return ''
+  // Pseudonime cu initiala lipita sau separata: „MihaiS”, „AdrianCO”,
+  // „Mihai G”, „Razvan D.” -> doar prenumele. „Salut, MihaiS,” suna a robot.
+  const m = n.match(/^([A-ZĂÂÎȘȚ][a-zăâîșțé]+)(?:[A-ZĂÂÎȘȚ]{1,2}| [A-ZĂÂÎȘȚ]\.?)$/)
+  if (m) n = m[1]
   if (n === n.toLowerCase()) return n.charAt(0).toUpperCase() + n.slice(1)
   return n
 }
 
 function salut(r) {
-  const n = numeAfisat(r.nume)
+  const n = PRENUME_IN_SALUT[(r.email || '').toLowerCase()] || numeAfisat(r.nume)
   if (!n || SALUT_FARA_NUME.includes(n.toLowerCase())) return 'Salut,'
   return `Salut, ${n},`
 }
