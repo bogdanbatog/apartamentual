@@ -114,7 +114,7 @@ const PRENUME_IN_SALUT = {
 const SUBIECT_IMPLICIT = 1
 
 const SUBIECTE = {
-  1: () => 'Ce ai căutat pe ApartamenTUal?',
+  1: () => 'Ce ți-ai dori de la ApartamenTUal?',   // ales de Lucian 18 dec. („Ce ai căutat” suna prea imperativ)
   2: () => 'Patru întrebări scurte de la Lucian și Liviu',
   3: () => 'Ne ajuți să înțelegem ce ți-a lipsit?',
 }
