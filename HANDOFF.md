@@ -1,8 +1,8 @@
 # HANDOFF — ApartamenTUal
 
 > **SESIUNEA 18 dec.: SONDAJUL, PASUL (d), EMAILUL. ✅ TRIMIS 18 dec. la 09:03: 53 de oameni, 0 eșecuri.**
-> **Sondajul e complet (a-d).** ⏳ De urmărit răspunsurile; ⏳ Lucian le scrie personal lui Ion M. și Cristian P.
-> (răspunseseră la „trezire” pe 1 oct., scoși din acest lot).
+> **Sondajul e complet (a-d).** ⏳ De urmărit răspunsurile. Ion M. și Cristian P. (răspunseseră la
+> „trezire” pe 1 oct.) scoși din lot; decis 18 dec.: nu le mai răspundem, a trecut prea mult timp.
 >
 > *(Mai jos, stadiul de dinainte de trimitere, păstrat pentru context.)*
 >
