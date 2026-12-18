@@ -43,15 +43,24 @@
     var ctx = window.__atuSondaj || {};
     if (typeof sb === 'undefined' || !sb) return;
 
+    // ── Modul „din email” (pasul c, 17 dec.) ────────────────────────────
+    // Pe `sondaj.html?j=<jeton>` pagina pune înainte
+    // `window.__atuSondajEmail = { jeton, container, mesaj }`. Atunci:
+    // fără logare, fără ×, întrebările de la „inactiv”, desenate în pagină
+    // (nu colț de ecran), salvate prin `rpc('sondaj_email_salveaza')` după
+    // FIECARE pas. `mesaj(tip)` e chemat de pagină pentru 'deja',
+    // 'invalid', 'eroare'. Vezi db_schema/sondaj-inactivi/3-pagina-din-email.sql.
+    var EMAIL = window.__atuSondajEmail || null;
+
     // Pagini unde caseta ar încurca: fluxuri de cont, plată, legal, admin,
-    // machete locale.
+    // machete locale, pagina sondajului din email.
     var cale = window.location.pathname || '/';
     var PAGINI_EXCLUSE = [
         'admin', 'register', 'reset-parola', 'profile-edit', 'accept-invite',
         'comanda-analiza', 'consultanta', 'termeni', 'gdpr', 'politica-',
-        'newsletter-confirmat', '/_'
+        'newsletter-confirmat', '/sondaj', '/_'
     ];
-    if (PAGINI_EXCLUSE.some(function (f) { return cale.indexOf(f) !== -1; })) return;
+    if (!EMAIL && PAGINI_EXCLUSE.some(function (f) { return cale.indexOf(f) !== -1; })) return;
 
     var CHEIE_NELOGAT = 'atu_sondaj_vazut';
     function citesteLocal(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -66,10 +75,12 @@
     var ZILE_AMANARE = 3;
     var CHEIE_AMANAT = ctx.logat ? 'atu_sondaj_amanat_' + ctx.userId : 'atu_sondaj_amanat';
     var amanatLa = parseInt(citesteLocal(CHEIE_AMANAT) || '0', 10) || 0;
-    if (amanatLa && Date.now() - amanatLa < ZILE_AMANARE * 86400000) return;
+    if (!EMAIL && amanatLa && Date.now() - amanatLa < ZILE_AMANARE * 86400000) return;
 
     // ── Cine e și dacă îl întrebăm ──────────────────────────────────────
-    if (ctx.logat) {
+    if (EMAIL) {
+        pornesteEmail();
+    } else if (ctx.logat) {
         pornesteInactiv();
     } else {
         pornesteNelogat();
@@ -122,6 +133,17 @@
         }).then(function (faraGrup) {
             if (faraGrup === true) setTimeout(function () { arata('inactiv'); }, 2000);
         }).catch(function (e) { console.warn('Sondaj: verificarea a eșuat, nu arătăm caseta:', e); });
+    }
+
+    // Din email: doar jetonul decide. 'deschis' = întrebările; altfel pagina
+    // arată mesajul ei ('deja', 'invalid', 'eroare').
+    function pornesteEmail() {
+        if (!EMAIL.jeton) { EMAIL.mesaj('invalid'); return; }
+        sb.rpc('sondaj_email_stare', { p_jeton: EMAIL.jeton }).then(function (r) {
+            if (!r || r.error) { EMAIL.mesaj('eroare'); return; }
+            if (r.data === 'deschis') arata('inactiv');
+            else EMAIL.mesaj(r.data === 'deja' ? 'deja' : 'invalid');
+        }).catch(function () { EMAIL.mesaj('eroare'); });
     }
 
     // ── Conținutul (din macheta aprobată) ───────────────────────────────
@@ -185,7 +207,14 @@
         box.id = 'sondaj';
         box.setAttribute('role', 'dialog');
         box.setAttribute('aria-label', 'Întrebare de la Lucian și Liviu');
-        document.body.appendChild(box);
+        if (EMAIL) {
+            box.className = 'in-pagina';
+            box.removeAttribute('role');
+            stare.deschis = true;
+            EMAIL.container.appendChild(box);
+        } else {
+            document.body.appendChild(box);
+        }
         deseneaza();
         window.addEventListener('resize', function () {
             if (box && box.isConnected) box.classList.toggle('strans', ePeTelefon() && !stare.deschis);
@@ -226,6 +255,32 @@
         }).catch(function (e) { console.warn('Sondaj: răspunsul nu s-a salvat:', e); });
     }
 
+    // Din email: după fiecare pas, rândul întreg (tot ce s-a ales până
+    // acum). Apelurile merg la coadă, unul după altul, ca 'terminat' să nu
+    // fie întrecut de un 'inchis' rămas pe drum.
+    var coadaEmail = Promise.resolve();
+    function salveazaEmail(stareFinala) {
+        if (stareFinala === 'inchis' && !aRaspunsCeva()) return;
+        var areText = !!stare.raspuns_text;
+        var args = {
+            p_jeton: EMAIL.jeton,
+            p_stare: stareFinala,
+            p_motiv: stare.motiv,
+            p_piedici: stare.piedici.length ? stare.piedici.slice(0, 2) : null,
+            p_intrebare_text: areText ? (stare.intrebare_text || '').slice(0, 300) : null,
+            p_raspuns_text: areText ? stare.raspuns_text.slice(0, 3000) : null,
+            p_vrea_telefon: stare.vrea_telefon,
+            p_telefon: stare.vrea_telefon && stare.telefon ? stare.telefon.slice(0, 40) : null
+        };
+        coadaEmail = coadaEmail.then(function () {
+            return sb.rpc('sondaj_email_salveaza', args).then(function (r) {
+                if (!r || r.error || r.data !== 'salvat') {
+                    console.warn('Sondaj (email): răspunsul nu s-a salvat:', r && (r.error || r.data));
+                }
+            });
+        }).catch(function (e) { console.warn('Sondaj (email): răspunsul nu s-a salvat:', e); });
+    }
+
     function aRaspunsCeva() {
         return !!(stare.motiv || stare.piedici.length || stare.raspuns_text || stare.vrea_telefon !== null);
     }
@@ -246,8 +301,11 @@
 
     function mergiMaiDeparte() {
         stare.pas++;
-        if (stare.pas >= PASI[PUBLIC].length) salveaza('terminat');
+        var gata = stare.pas >= PASI[PUBLIC].length;
+        if (EMAIL) salveazaEmail(gata ? 'terminat' : 'inchis');
+        else if (gata) salveaza('terminat');
         deseneaza();
+        if (EMAIL && box) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
 
     // ── Desenul ─────────────────────────────────────────────────────────
@@ -262,13 +320,15 @@
         var h = '<div class="s-bara"><div class="s-poze">' + POZE + '</div>'
               + '<p><b>Lucian și Liviu</b> au o întrebare scurtă pentru tine.</p>'
               + '<button type="button" class="s-btn" data-a="deschide">Răspund</button></div>'
-              + '<button type="button" class="s-x" title="Închide" aria-label="Închide">×</button>'
+              + (EMAIL ? '' : '<button type="button" class="s-x" title="Închide" aria-label="Închide">×</button>')
               + '<div class="s-cap"><div class="s-poze">' + POZE + '</div>'
               + '<p class="s-salut">' + SALUT[PUBLIC] + '</p></div>';
 
         if (!p) {
             h += '<p class="s-gata"><b>Mulțumim!</b> Citim fiecare răspuns, chiar noi doi.</p>'
-               + '<div class="s-jos"><span></span><button type="button" class="s-btn" data-a="inchide">Închide</button></div>';
+               + (EMAIL
+                  ? '<div class="s-jos"><span></span><a class="s-btn" href="/">Mergi pe site</a></div>'
+                  : '<div class="s-jos"><span></span><button type="button" class="s-btn" data-a="inchide">Închide</button></div>');
             box.innerHTML = h; lega(); return;
         }
 
@@ -316,7 +376,8 @@
     }
 
     function lega() {
-        box.querySelector('.s-x').onclick = function (e) { e.stopPropagation(); inchide(); };
+        var x = box.querySelector('.s-x');
+        if (x) x.onclick = function (e) { e.stopPropagation(); inchide(); };
         var bara = box.querySelector('.s-bara');
         if (bara) bara.onclick = function () { stare.deschis = true; deseneaza(); };
 
@@ -431,7 +492,13 @@
             '#sondaj .s-btn{ font:inherit; font-size:14px; font-weight:500; padding:8px 16px; border-radius:100px;',
             '  border:1px solid #1a1a1a; background:#1a1a1a; color:#fff; cursor:pointer; }',
             '#sondaj .s-btn:disabled{ opacity:0.35; cursor:default; }',
-            '#sondaj .s-gata{ font-size:15px; line-height:1.5; margin:14px 0 4px; }'
+            '#sondaj .s-gata{ font-size:15px; line-height:1.5; margin:14px 0 4px; }',
+            // Din email: în pagină, nu în colțul ecranului (sondaj.html).
+            '#sondaj.in-pagina{ position:relative; right:auto; bottom:auto; left:auto; width:auto; max-width:520px;',
+            '  max-height:none; overflow:visible; margin:0 auto; padding:22px 24px 18px; }',
+            '#sondaj.in-pagina .s-cap{ padding-right:0; }',
+            '#sondaj.in-pagina .s-salut .s-lung{ display:inline; }',
+            '#sondaj.in-pagina a.s-btn{ text-decoration:none; display:inline-block; }'
         ].join('\n');
         document.head.appendChild(st);
     }

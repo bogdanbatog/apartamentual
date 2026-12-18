@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>O întrebare de la Lucian și Liviu - ApartamenTUal</title>
+<!-- Privacy-friendly analytics by Plausible -->
+<script async src="https://plausible.io/js/pa-DV5BzzPUWOAnlwlSZU8LW.js"></script>
+<script>
+  window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
+  plausible.init()
+</script>
+    <meta name="robots" content="noindex">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="stylesheet" href="css/apartamentual-v9.css">
+    <!--
+      sondaj.html — pagina din emailul sondajului „de ce sunt inactivi”
+      (pasul c, 17 dec.). Linkul: /sondaj.html?j=<jeton>, un jeton pe
+      destinatar (tabela `sondaj_jetoane`). Fără logare și FĂRĂ nav.js:
+      nav.js trimite la profil pe cine are profilul neterminat, iar mulți
+      dintre inactivi sunt exact oamenii aceștia.
+      Întrebările și desenul vin din js/sondaj.js (modul „email”), ca să
+      nu existe două liste de întrebări.
+      Nu intră în sitemap (noindex).
+    -->
+    <style>
+        body{ margin:0; background:#f1ede4; color:#1a1a1a;
+              font-family:"Mona Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+        .sj-sus{ max-width:520px; margin:0 auto; padding:28px 20px 18px; }
+        .sj-sus a{ color:#1a1a1a; text-decoration:none; font-weight:600; font-size:18px; letter-spacing:-0.01em; }
+        .sj-loc{ padding:0 16px 48px; }
+        .sj-mesaj{ max-width:520px; margin:0 auto; background:#faf8f3; border:1px solid rgba(0,0,0,0.12);
+                   border-radius:14px; padding:22px 24px; font-size:15px; line-height:1.55; box-sizing:border-box; }
+        .sj-mesaj p{ margin:0 0 12px; }
+        .sj-mesaj a{ color:#1a1a1a; }
+        .sj-asteapta{ text-align:center; color:#8a8a8a; font-size:14px; padding:40px 0; }
+    </style>
+</head>
+<body>
+    <header class="sj-sus"><a href="/">ApartamenTUal</a></header>
+
+    <main class="sj-loc" id="sondaj-loc">
+        <p class="sj-asteapta" id="sondaj-asteapta">Se încarcă…</p>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js"></script>
+    <script src="js/supabase-config.js"></script>
+    <script>
+        (function () {
+            var jeton = '';
+            try { jeton = new URLSearchParams(window.location.search).get('j') || ''; } catch (e) {}
+            // jetonul nu rămâne în bara de adrese (capturi de ecran, linkuri date mai departe)
+            if (jeton && window.history && history.replaceState) {
+                history.replaceState(null, '', window.location.pathname);
+            }
+
+            var loc = document.getElementById('sondaj-loc');
+            var MESAJE = {
+                deja: '<p><b>Ai răspuns deja. Mulțumim!</b></p>'
+                    + '<p>Citim fiecare răspuns, chiar noi doi.</p>'
+                    + '<p><a href="/">Mergi pe site</a></p>',
+                invalid: '<p><b>Linkul acesta nu funcționează.</b></p>'
+                    + '<p>Poate s-a tăiat când l-ai copiat. Încearcă din nou butonul din email, '
+                    + 'sau scrie-ne la <a href="mailto:apartamentual@ltfbstudio.ro">apartamentual@ltfbstudio.ro</a>.</p>',
+                eroare: '<p><b>Nu am putut încărca întrebările.</b></p>'
+                    + '<p>Reîncarcă pagina peste un minut. Dacă tot nu merge, scrie-ne la '
+                    + '<a href="mailto:apartamentual@ltfbstudio.ro">apartamentual@ltfbstudio.ro</a>.</p>'
+            };
+
+            window.__atuSondajEmail = {
+                jeton: jeton,
+                container: loc,
+                mesaj: function (tip) {
+                    loc.innerHTML = '<div class="sj-mesaj">' + (MESAJE[tip] || MESAJE.eroare) + '</div>';
+                }
+            };
+
+            var s = document.createElement('script');
+            s.src = '/js/sondaj.js?v=4';
+            s.onload = function () {
+                var a = document.getElementById('sondaj-asteapta');
+                // dispare când apar întrebările sau mesajul
+                var obs = new MutationObserver(function () {
+                    if (a && loc.children.length > 1) { a.remove(); obs.disconnect(); }
+                });
+                obs.observe(loc, { childList: true });
+            };
+            s.onerror = function () { window.__atuSondajEmail.mesaj('eroare'); };
+            document.body.appendChild(s);
+        })();
+    </script>
+</body>
+</html>

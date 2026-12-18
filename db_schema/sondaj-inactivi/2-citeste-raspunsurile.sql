@@ -15,6 +15,7 @@
 
 select r.created_at::date                                     as ziua,
        r.tip_public                                           as cine,
+       r.sursa,                                               -- 'site' sau 'email' (pasul c)
        r.stare,
        trim(coalesce(p.first_name, '') || ' '
             || coalesce(p.last_name, ''))                     as nume,
