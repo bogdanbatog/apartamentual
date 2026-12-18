@@ -1,6 +1,10 @@
 # HANDOFF — ApartamenTUal
 
-> **SESIUNEA 18 dec.: SONDAJUL, PASUL (d), EMAILUL. Pe GitHub (`6955b0d`). ⏳ NIMIC RULAT, NIMIC TRIMIS.**
+> **SESIUNEA 18 dec.: SONDAJUL, PASUL (d), EMAILUL. ✅ TRIMIS 18 dec. la 09:03: 53 de oameni, 0 eșecuri.**
+> **Sondajul e complet (a-d).** ⏳ De urmărit răspunsurile; ⏳ Lucian le scrie personal lui Ion M. și Cristian P.
+> (răspunseseră la „trezire” pe 1 oct., scoși din acest lot).
+>
+> *(Mai jos, stadiul de dinainte de trimitere, păstrat pentru context.)*
 >
 > - `db_schema/sondaj-inactivi/4-lot-pentru-email.sql`: jetoanele + lista. Se rulează întreg, în ziua trimiterii.
 > - `scripts/emailuri-sondaj/trimite-emailuri-sondaj.js` + `README.md`: probă → test → live, ca la „trezire”.
