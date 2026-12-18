@@ -1,5 +1,20 @@
 # HANDOFF — ApartamenTUal
 
+> **SESIUNEA 17-18 dec.: SONDAJUL, PASUL (c), PAGINA DIN EMAIL. Pe GitHub (`e6bda65`). SQL rulat (control bun),
+> urcat în cPanel, probat pe live de Lucian: rândul a ieșit `sursa = email`, `terminat`, toate câmpurile corecte.**
+>
+> - `frontend/sondaj.html?j=<jeton>`: fără logare, fără `nav.js`; întrebările din `js/sondaj.js` (modul email,
+>   `sondaj.js?v=4`). Salvare după fiecare pas, prin `rpc('sondaj_email_salveaza')`. Detalii: NOTES, TODO sondaj.
+> - SQL: `db_schema/sondaj-inactivi/3-pagina-din-email.sql` (tabela `sondaj_jetoane`, două funcții, `sursa` + 'email').
+> - ⏳ **Curățenia probei** (dacă n-a rulat-o Lucian încă): cele două `delete` de la finalul `3-pagina-din-email.sql`.
+> - **⏭️ Urmează (d):** emailul + lista. Lista = înscriși fără grup real (aceeași regulă ca în `sondaj.js`: nu
+>   `activ`/`pending` într-un grup ne-`is_demo`, ne-`arhivat`), fără cei care au deja rând `terminat`, citită cu
+>   ochiul, cu `EXCLUSI_IMPLICIT` și tabela `emailuri_stop`. SQL: creează jetoanele (`on conflict do nothing`) și
+>   scoate email + prenume + jeton. Scriptul nou în `scripts/emailuri-sondaj/`, după modelul celor existente
+>   (trei trepte, jurnal anti-dublare), trimis ca de la Lucian. Textul emailului îl aprobă Lucian; fără „—”.
+>
+> ---
+
 > **SESIUNEA 16 dec.: SONDAJUL „DE CE SUNT INACTIVI”, PAȘII (a) ȘI (b). Pe GitHub (`8c66589`, `2246480`,
 > `f337023`, `eb61654`). ✅ Urcat în cPanel și verificat: fișierele de pe live identice cu repo-ul.**
 >
