@@ -1,5 +1,38 @@
 # HANDOFF — ApartamenTUal
 
+> **SESIUNEA 25 dec. (2): CERCETARE ANGLIA (CLH LONDON) + RĂSPUNSUL NOTAREI + POSTARE + ARTICOLUL DE COST. Fără cod.**
+> Nimic în git de commit în afară de acest HANDOFF: `continut/` și `calendar postari si episoade/` sunt locale.
+>
+> - **Ghidul pomenit de Daniela Calciu (TVR, 4 nov.) NU e al ministerului britanic.** E „Getting Your Group Ready”,
+>   CLH London, ian. 2020 (`continut/ANGLIA/`, EN + RO). Pe gov.uk, MHCLG are doar „Planning for Community-Led
+>   Housing” (11 dec. 2026), despre urbanism de cartier, citit integral. Nota: `continut/ANGLIA/cercetare-anglia-cohousing.md`.
+>   ⚠️ Postarea 3 din seria TVR (12 nov.) spune „ministerul dezvoltării”: greșit. În texte noi: „ghidul CLH London”.
+>   ⚠️ `communityledhousing.london` afișează acum „Community Led Homes, part of the Co-operative Development Society”:
+>   de verificat numele înainte de publicare.
+> - **Consultanța în pachete (direcție aprobată de Lucian, nu decizie finală):** din documentul Claude app
+>   `C:\Users\lucia\Downloads\apartamentual-research-cohousing-anglia.md`, secț. 8. Gratuit / analizele / coordonarea
+>   există deja în `servicii.html`; **nou e doar Pachetul 1 „Grup pregătit”** (3 întâlniri). Prețuri, semnătura,
+>   separarea de proiectare: deschise. „Grupul e liber să aleagă alt arhitect” NU intră în texte publice. Test:
+>   grupul din Str. Viitorului. Memoria `consultanta-pachete-dupa-modelul-clh-london`.
+> - **Notara Cătălina a răspuns:** pactul de opțiune, inalienabilitatea etc. există teoretic și se înscriu în CF, dar
+>   n-a întâlnit niciodată un astfel de act aplicat. Fără răspuns la întrebările 1-9. Trecut literal în
+>   `continut/carte Baugruppen/inscrieri in cartea funciara.md`. Pagina de legislație („încă foarte rar folosite”) e
+>   deja corectă. ⏭️ De căutat un notar/avocat dispus să redacteze actul (primul: avocatul de la Județului).
+> - **Postare FB+IG despre CLH London: ciornă** în `calendar postari si episoade/2026.12.25 postare CLH London/postare-facebook.txt`
+>   (sprijinul lor pe 5 etape, corectura despre minister, diferența cohousing / grup de construcție, întrebare la final
+>   despre unde au oamenii nevoie de ajutor; linkuri în primul comentariu). ⏭️ Lucian: imaginea (poză proprie, nu
+>   coperta lor) și dacă corectează direct postarea 3.
+> - **Găsit, nereparat:** `frontend/servicii.html` are „—” în textul vizibil (ex. „ce se poate construi pe un teren — suprafețe…”).
+> - **⏭️ SESIUNEA URMĂTOARE: articolul SEO (1) „Ce intră în costul unui bloc nou”** (lista de 8 mai jos, sesiunea 8-9 dec.).
+>   Decis de Lucian: cuplat cu **fazele în care plătești** + ce procent din total are fiecare faza, din experiența
+>   Județului. Forma propusă: un tabel Faza / Ce plătești / Cât din total, plus un paragraf „unde s-a depășit și de ce”.
+>   ⚠️ Riscul: procentul terenului + prețul terenului (aflabil) = costul total dedus. Propunerea lui Claude:
+>   procentele **doar pe construcție, fără teren** (sau intervale rotunjite). De confirmat cu Lucian.
+>   **Prima întrebare de pus:** are împărțirea costurilor Județului pe faze (Excel, rapoarte de șantier) sau o
+>   refacem din memorie? Fără sume, fără procente de economie, fără „—”.
+>
+> ---
+
 > **SESIUNEA 22-25 dec.: CITIT REZULTATELE (SONDAJ + SEARCH CONSOLE). Fără cod schimbat.**
 >
 > - **Sondaj:** 2 răspunsuri din 53 (detalii în NOTES, TODO sondaj, pasul d). Rândul nelogat gol din 16 dec. NU e
