@@ -1,5 +1,21 @@
 # HANDOFF — ApartamenTUal
 
+> **SESIUNEA 22-25 dec.: CITIT REZULTATELE (SONDAJ + SEARCH CONSOLE). Fără cod schimbat.**
+>
+> - **Sondaj:** 2 răspunsuri din 53 (detalii în NOTES, TODO sondaj, pasul d). Rândul nelogat gol din 16 dec. NU e
+>   eroare: un vizitator a apăsat „Sar peste” la ambii pași, iar codul salvează atunci `terminat` (`js/sondaj.js:306`).
+>   Schimbarea „sărit tot = `inchis`” propusă, nefăcută (câștig mic).
+>   ⏭️ De decis de Lucian: răspuns personal lui Adrian C.; memento după 7 ian. sau nu; mesaje personale la 5-6 oameni.
+> - **Search Console:** din cele 39 de pagini din sitemap, 35 indexate (date 21 dec.). Scăderea totalului (137 → 84) =
+>   dublurile cu `?parametri` ieșind, normal. Lucian a apăsat „Validează remedierea” pe dubluri (25 dec.; răspuns
+>   probabil la jumătatea lui ianuarie). Cele 4 neindexate (`parteneri`, `servicii`, `comanda-analiza`,
+>   `a/ausbauhaus-neukolln-berlin`) au canonică și 200 pe live; Google le-a citit doar înainte de 13 nov.
+>   ⏭️ Lucian: „Inspectează adresa URL” → „Solicită indexarea” pe fiecare din cele 4.
+> - Rămân deschise probele din 13-14 dec. (pagina grupului, ca membru) și verificarea live vs repo pentru fișierele
+>   „de urcat din cPanel” din 14 dec. (vezi mai jos).
+>
+> ---
+
 > **SESIUNEA 18 dec.: SONDAJUL, PASUL (d), EMAILUL. ✅ TRIMIS 18 dec. la 09:03: 53 de oameni, 0 eșecuri.**
 > **Sondajul e complet (a-d).** ⏳ De urmărit răspunsurile. Ion M. și Cristian P. (răspunseseră la
 > „trezire” pe 1 oct.) scoși din lot; decis 18 dec.: nu le mai răspundem, a trecut prea mult timp.
